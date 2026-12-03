@@ -60,6 +60,13 @@
   `TEST_DATABASE_URL=postgres://postgres:supersecret@localhost:5570/opti_<nom>_test` et
   `TEST_REDIS_URL=redis://localhost:6510/<n>`, et ne pas lancer en parallèle un fichier qui
   utilise le port 3399 (constaté le 01/12/2026).
+- L'ordre des fichiers d'intégration n'est pas fixe (vitest le choisit, il diffère entre la CI et
+  un poste). `messaging.test.ts` suspend dans son `beforeAll` toutes les écoles déjà créées : un
+  test ne suppose donc jamais l'état des écoles des autres fichiers, il compare à la liste lue.
+  `atlas-console.test.ts` supposait « aucune école suspendue » et cassait en CI ; corrigé le
+  03/12/2026. Le même jour, gitleaks signalait deux jetons QR fictifs (`<n>.signature`) de
+  `Lot5.test.tsx` : exception ajoutée dans `.gitleaks.toml` pour cette seule forme (une exception
+  dans le code ne couvrirait pas le commit `init`, déjà scanné).
 
 - Lot 6 : le paiement rapide montre les lignes des services, mais le reçu PDF ne détaille pas les
   périodes payées (le suivi est dans l'abonnement). Pas de rappel automatique ni de pénalité pour

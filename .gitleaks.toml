@@ -13,3 +13,8 @@ paths = [
   '''(^|/)node_modules/''',
   '''(^|/)package-lock\.json$''',
 ]
+# Fictitious QR clock-in tokens of the web tests ("2026-11-20.signature"): a real token ends
+# with an HMAC, never with the word "signature", so a real one is still reported.
+regexes = [
+  '''^[0-9-]+\.signature$''',
+]

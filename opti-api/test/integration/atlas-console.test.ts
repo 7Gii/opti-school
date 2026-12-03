@@ -403,8 +403,14 @@ describe('Atlas dashboard (TP-17)', () => {
     expect((found.body.schools as { code: string }[]).map((item) => item.code)).toEqual([
       'REGMAIL',
     ]);
-    const none = await call('GET', '/atlas/schools?status=SUSPENDED', { token: operator });
-    expect(none.body.schools).toEqual([]);
+    // The filter keeps exactly the suspended schools of the full list, whatever the other files
+    // suspended before this one; ATLASSUS was reopened above, so it is not among them.
+    const suspended = await call('GET', '/atlas/schools?status=SUSPENDED', { token: operator });
+    const suspendedCodes = (suspended.body.schools as { code: string }[]).map((item) => item.code);
+    expect(suspendedCodes).toEqual(
+      schools.filter((item) => item.status === 'SUSPENDED').map((item) => item.code),
+    );
+    expect(suspendedCodes).not.toContain('ATLASSUS');
     // The percent sign is a character to look for, never a wildcard.
     const literal = await call('GET', '/atlas/schools?search=%25', { token: operator });
     expect(literal.body.schools).toEqual([]);
