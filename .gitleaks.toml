@@ -1,0 +1,15 @@
+# Secret scan of the repository. Default rules, plus an allowlist limited to the fictitious
+# keys of the tests and the documented templates.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fictitious secrets of tests and templates"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''opti-api/vitest\.config\.ts$''',
+  '''opti-api/vitest\.integration\.config\.ts$''',
+  '''opti-api/src/config/env\.spec\.ts$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)package-lock\.json$''',
+]

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr" data-theme="encre">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>opti-school</title>
+    <script>
+      // Applies the remembered theme and mode before the first paint, to avoid a flash of the
+      // default colours (USR section 10, step 2). Only these two values live in the browser.
+      (function () {
+        var themes = ['encre', 'violette', 'gomme', 'recre', 'crayon', 'surligneur', 'tableau', 'craie', 'cartable', 'ardoise'];
+        var theme = 'encre';
+        var mode = 'system';
+        try {
+          var saved = JSON.parse(localStorage.getItem('opti-appearance') || '{}');
+          if (saved.state && themes.indexOf(saved.state.theme) >= 0) theme = saved.state.theme;
+          if (saved.state && ['light', 'dark', 'system'].indexOf(saved.state.mode) >= 0) mode = saved.state.mode;
+        } catch (e) {}
+        var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.setAttribute('data-mode', dark ? 'dark' : 'light');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

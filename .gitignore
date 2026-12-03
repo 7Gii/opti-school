@@ -1,0 +1,32 @@
+# OS and editors
+.DS_Store
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+
+# Outputs of the browser journeys (opti-web/e2e)
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# Local environment files (templates are .env.example)
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Files of the local storage driver (STORAGE_LOCAL_DIR)
+opti-api/storage/
+
+opti-api/storage-test/
+dump.rdb

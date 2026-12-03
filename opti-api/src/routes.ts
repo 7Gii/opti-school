@@ -1,0 +1,58 @@
+import { Router } from 'express';
+
+import { authRouter } from './modules/auth/auth.routes.js';
+import { expenseRouter } from './modules/expenses/expense.routes.js';
+import { feeRouter } from './modules/fees/fee.routes.js';
+import { waiverRouter } from './modules/fees/waiver.routes.js';
+import { filesRouter } from './modules/files/file.routes.js';
+import { mandatesRouter } from './modules/mandates/mandate.routes.js';
+import { schoolRouter } from './modules/school/school.routes.js';
+import { academicsRouter } from './modules/academics/academics.routes.js';
+import { staffRouter } from './modules/staff/staff.routes.js';
+import { clockRouter } from './modules/clock/clock.routes.js';
+import { hrRouter } from './modules/hr/hr.routes.js';
+import { canteenRouter } from './modules/canteen/canteen.routes.js';
+import { servicesRouter } from './modules/services/services.routes.js';
+import { transportRouter } from './modules/transport/transport.routes.js';
+import { galleryRouter } from './modules/gallery/gallery.routes.js';
+import { structureRouter } from './modules/structure/structure.routes.js';
+import { studentRouter } from './modules/students/student.routes.js';
+import { usersRouter } from './modules/users/user.routes.js';
+import { atlasRouter } from './modules/atlas/atlas.routes.js';
+import { messagingRouter } from './modules/messaging/messaging.routes.js';
+import { paymentRouter } from './modules/payments/payment.routes.js';
+import { payrollRouter } from './modules/payroll/payroll.routes.js';
+import { recoveryRouter } from './modules/recovery/recovery.routes.js';
+import { registrationRouter } from './modules/registration/registration.routes.js';
+import { atlasAuthRouter } from './modules/atlas-auth/atlas-auth.routes.js';
+import { themesRouter } from './modules/platform/themes.routes.js';
+
+/** Business routes under /api/v1. Each module adds its router here as the lots go. */
+export const apiRouter = Router();
+
+apiRouter.use(themesRouter);
+apiRouter.use('/atlas', atlasAuthRouter);
+apiRouter.use('/atlas', atlasRouter);
+apiRouter.use(registrationRouter);
+apiRouter.use(authRouter);
+apiRouter.use(usersRouter);
+apiRouter.use(mandatesRouter);
+apiRouter.use(filesRouter);
+apiRouter.use(messagingRouter);
+apiRouter.use(schoolRouter);
+apiRouter.use(structureRouter);
+apiRouter.use(studentRouter);
+apiRouter.use(feeRouter);
+apiRouter.use(waiverRouter);
+apiRouter.use(paymentRouter);
+apiRouter.use(recoveryRouter);
+apiRouter.use(academicsRouter);
+apiRouter.use(expenseRouter);
+apiRouter.use(staffRouter);
+apiRouter.use(payrollRouter);
+apiRouter.use(hrRouter);
+apiRouter.use(clockRouter);
+apiRouter.use(canteenRouter);
+apiRouter.use(servicesRouter);
+apiRouter.use(transportRouter);
+apiRouter.use(galleryRouter);

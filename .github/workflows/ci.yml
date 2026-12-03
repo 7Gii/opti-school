@@ -1,0 +1,149 @@
+name: CI
+
+# Quality gates of every package (CLAUDE.md, .ai/rules.md sections 7 and 10), taken from SST:
+# dependency audit, types, lint, tests, integration against PostgreSQL, theme contrast, i18n keys,
+# secret scan, typography, then continuous deployment of main to the Dokku staging host.
+on:
+  push:
+  pull_request:
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: opti-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: opti-api/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  api-integration:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: supersecret
+          POSTGRES_DB: opti
+        ports:
+          - 5570:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6510:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    defaults:
+      run:
+        working-directory: opti-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: opti-api/package-lock.json
+      - run: npm ci
+      - run: npm run test:integration
+        env:
+          TEST_DATABASE_URL: postgres://postgres:supersecret@localhost:5570/opti_test
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: opti-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: opti-web/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run i18n:check
+      - run: npm run theme:check
+      - run: npm test
+      - run: VITE_API_URL=https://api.example.org npm run build
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The whole history: a secret removed by a later commit is still a leak.
+          fetch-depth: 0
+      # Pinned image, default rules plus the allowlist of .gitleaks.toml; findings are redacted.
+      - name: Secret scan
+        run: >-
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2
+          git /repo --config /repo/.gitleaks.toml --redact --no-banner
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Typography rule of the project: no em dash, no en dash, no emoji (.ai/rules.md 1.4).
+      - name: Forbidden characters
+        env:
+          LC_ALL: C.UTF-8
+        run: |
+          if grep -rnP '[\x{2013}\x{2014}\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]' --include='*.md' --include='*.ts' --include='*.tsx' --include='*.json' --include='*.sql' --include='*.yml' --include='*.sh' --include='*.mjs' --include='*.css' --exclude-dir=node_modules --exclude-dir=.git .; then
+            echo "Forbidden characters found (em dash, en dash or emoji)"; exit 1; fi
+
+  # Continuous deployment to the Dokku host (deploy/dokku/README.md section 7): a push to main
+  # whose quality gates all pass is pushed to opti-api, then to opti-web. The API goes first, since
+  # its migrations run at start-up. Pull requests and other branches never deploy.
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [api, api-integration, web, secrets, docs]
+    runs-on: ubuntu-latest
+    environment: staging
+    # One deployment at a time; a newer push waits instead of cancelling a deployment in flight.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    env:
+      DOKKU_HOST: ${{ vars.DOKKU_HOST }}
+      API_URL: ${{ vars.API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Dokku refuses a push from a shallow clone.
+          fetch-depth: 0
+      # The host key is pinned (DOKKU_KNOWN_HOSTS): host key checking is never switched off.
+      - name: SSH key
+        env:
+          SSH_KEY: ${{ secrets.DOKKU_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DOKKU_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
+          echo "GIT_SSH_COMMAND=ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes" >> "$GITHUB_ENV"
+      - name: Deploy opti-api
+        run: git push "dokku@$DOKKU_HOST:opti-api" HEAD:refs/heads/main
+      - name: Deploy opti-web
+        run: git push "dokku@$DOKKU_HOST:opti-web" HEAD:refs/heads/main
+      # /health reports the deployed commit: the new version must answer, not the previous one.
+      - name: Health check
+        run: |
+          curl -fsS --retry 5 --retry-delay 10 --retry-all-errors "$API_URL/health" | tee /dev/stderr \
+            | grep -q "\"version\":\"$GITHUB_SHA\""

@@ -1,0 +1,38 @@
+/*
+ * Semantic tokens (USR section 10). Components use these names only, never a raw colour:
+ * a theme redefines the variables, Tailwind exposes them (bg-surface, text-fg, bg-pastel).
+ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-border: var(--border);
+  --color-input-border: var(--input-border);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-pastel: var(--pastel);
+  --color-pastel-strong: var(--pastel-strong);
+  --color-pastel-fg: var(--pastel-fg);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-focus: var(--focus);
+  --color-rule: var(--rule);
+  --color-margin: var(--margin);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  /* Text, titles, and the handwriting of the teacher's notes in the margin. */
+  --font-sans: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', system-ui, sans-serif;
+  --font-hand: 'Caveat Variable', 'Segoe Script', cursive;
+}

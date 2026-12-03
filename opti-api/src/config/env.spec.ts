@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+
+import { parseEnv } from './env.js';
+
+const production = {
+  APP_STAGE: 'production',
+  JWT_SECRET: 'x'.repeat(48),
+  STORAGE_DRIVER: 'gcs',
+  MANAGED_GCS_BUCKET: 'sst-files',
+  BREVO_API_KEY: 'fictitious-key',
+  CLAMAV_HOST: 'opti-clamav.web',
+};
+
+describe('parseEnv', () => {
+  it('applies the local development defaults', () => {
+    const env = parseEnv({});
+    expect(env.APP_STAGE).toBe('development');
+    expect(env.PORT).toBe(3320);
+    expect(env.STORAGE_KEY_PREFIX).toBe('opti-school/');
+    expect(env.STORAGE_URL_TTL_SECONDS).toBe(900);
+  });
+
+  it('accepts a complete production configuration', () => {
+    expect(parseEnv(production).APP_STAGE).toBe('production');
+  });
+
+  it.each(['JWT_SECRET', 'MANAGED_GCS_BUCKET', 'BREVO_API_KEY', 'CLAMAV_HOST'])(
+    'refuses production without %s',
+    (key) => {
+      expect(() => parseEnv({ ...production, [key]: '' })).toThrow(key);
+    },
+  );
+
+  it('refuses the local storage driver in production', () => {
+    expect(() => parseEnv({ ...production, STORAGE_DRIVER: 'local' })).toThrow('STORAGE_DRIVER');
+  });
+
+  it('refuses a key prefix without its final slash', () => {
+    expect(() => parseEnv({ STORAGE_KEY_PREFIX: 'opti-school' })).toThrow('STORAGE_KEY_PREFIX');
+  });
+});

@@ -1,0 +1,54 @@
+{
+  "name": "opti-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "opti-school API: REST, multi-tenant PostgreSQL (public, tenant_<code>)",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "lint": "eslint src test",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
+    "seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
+    "seed:students": "tsx --env-file-if-exists=.env src/db/seed-students-cli.ts",
+    "admin": "tsx --env-file-if-exists=.env src/db/admin-cli.ts",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@google-cloud/storage": "^9.0.0",
+    "@types/pdfkit": "^0.17.7",
+    "busboy": "^1.6.0",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "helmet": "^8.3.0",
+    "ioredis": "^6.1.0",
+    "jose": "^6.2.18",
+    "pdfkit": "^0.17.2",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/busboy": "^1.5.5",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.16.0",
+    "pino-pretty": "^13.2.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

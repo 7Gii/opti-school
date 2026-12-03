@@ -1,0 +1,42 @@
+# Local infrastructure only. The API and the web app run on the host (hot reload).
+# Host ports are shifted (5570, 6510) so that opti-school never collides with the other
+# local projects (SST: 5560/6500, Collecton: 5533/6479, e-Lafia: 5540/6480).
+services:
+  db:
+    image: postgres:16-alpine
+    ports:
+      - "5570:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: supersecret
+      POSTGRES_DB: opti
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d opti"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6510:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Optional: antivirus for uploaded files. Without it the API only checks the real type and
+  # the size (CLAMAV_HOST empty, emulation antivirusOptional).
+  #   docker compose --profile antivirus up -d clamav
+  clamav:
+    image: clamav/clamav:1.4
+    profiles: ["antivirus"]
+    ports:
+      - "3311:3310"
+
+volumes:
+  postgres_data:

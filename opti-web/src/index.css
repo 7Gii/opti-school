@@ -1,0 +1,124 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/caveat';
+@import './theme/tokens.css';
+@import './theme/themes/encre.css';
+@import './theme/themes/violette.css';
+@import './theme/themes/gomme.css';
+@import './theme/themes/recre.css';
+@import './theme/themes/crayon.css';
+@import './theme/themes/surligneur.css';
+@import './theme/themes/tableau.css';
+@import './theme/themes/craie.css';
+@import './theme/themes/cartable.css';
+@import './theme/themes/ardoise.css';
+
+@custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));
+
+html {
+  color-scheme: light;
+}
+html[data-mode='dark'] {
+  color-scheme: dark;
+}
+body {
+  @apply bg-bg text-fg font-sans antialiased;
+}
+h1,
+h2,
+h3 {
+  @apply font-display tracking-tight;
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/*
+ * Identity "Cahier d'ecolier" (ui-ux.md section 2). Few gestures, always the same: the ruled
+ * sheet, the highlighter stroke, the sticker button, the handwritten note.
+ */
+@layer components {
+  /* Sheet of a school notebook: ruled lines, and the pink margin line from 1024 px. */
+  .paper {
+    background-color: var(--bg);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0 31px,
+      var(--rule) 31px 32px
+    );
+    background-position: 0 8px;
+  }
+  @media (min-width: 1024px) {
+    .paper {
+      background-image:
+        linear-gradient(
+          to right,
+          transparent 0 2.25rem,
+          var(--margin) 2.25rem calc(2.25rem + 1.5px),
+          transparent calc(2.25rem + 1.5px)
+        ),
+        repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+      background-position:
+        0 0,
+        0 8px;
+    }
+  }
+
+  /* Highlighter stroke under the words of a title. */
+  .highlight {
+    background-image: linear-gradient(to top, var(--pastel) 0 38%, transparent 38%);
+    border-radius: 2px;
+    padding-inline: 0.15em;
+    margin-inline: -0.15em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* On the blackboard the stroke is a darker chalk smear, so the white title stays readable. */
+  [data-mode='dark'] .highlight {
+    background-image: linear-gradient(to top, var(--sidebar-active) 0 38%, transparent 38%);
+  }
+
+  /* Card: a sheet laid on the notebook. */
+  .card {
+    @apply rounded-2xl border border-border bg-surface;
+  }
+
+  /* Sticker button: pastel fill, ink outline, hard shadow that the press pushes in. */
+  .btn {
+    @apply inline-flex items-center gap-2 rounded-xl border-[1.5px] border-pastel-fg bg-pastel px-4 py-2 text-sm font-semibold text-pastel-fg;
+    box-shadow: 3px 3px 0 var(--fg);
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease,
+      background-color 120ms ease;
+  }
+  .btn:hover {
+    @apply bg-pastel-strong;
+  }
+  .btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--fg);
+  }
+  /* A button that cannot be pressed lies flat and faded. */
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-50;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* Note of the teacher in the margin. */
+  .hand {
+    @apply font-hand text-primary;
+    font-size: 1.35em;
+    line-height: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}
