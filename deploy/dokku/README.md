@@ -23,6 +23,16 @@ Debian) et `opti-redis`, liens, dossiers de build, domaines, ports, taille d'env
 
 ## 3. Déployer
 
+Avant le premier déploiement, contrôler le builder de chaque app :
+
+```bash
+dokku builder:report opti-api    # attendu : build dir opti-api, selected dockerfile
+dokku builder:report opti-web    # attendu : build dir opti-web, selected dockerfile
+```
+
+Un build qui part « from herokuish » (« Unable to select a buildpack », ou « unknown flag:
+--build-arg » pour le web) veut dire que ces réglages manquent : relancer `setup.sh` (§2).
+
 ```bash
 dokku git:sync --build opti-api <dépôt> main    # l'API d'abord : ses migrations tournent au démarrage
 dokku git:sync --build opti-web <dépôt> main
@@ -51,7 +61,7 @@ Même bucket GCS que SST (USR §9), objets sous `opti-school/org/<code>/...` :
    et, sans compte de service attaché à la VM, `MANAGED_GCS_KEY_JSON=<clé en base64>`.
 4. Vérifier avec `dokku run opti-api node dist/db/admin-cli.js storage-check` (Lot 0, étape 0.5).
 5. Messagerie : `dokku config:set opti-api BREVO_SMS_SENDER=... BREVO_WHATSAPP_SENDER=... BREVO_WHATSAPP_TEMPLATE_IDS=PAYMENT_REMINDER=12,...`, puis saisir les tarifs dans Atlas (Tarifs). `API_PUBLIC_URL` doit être l'adresse publique de l'API : Brevo y rappelle le statut des SMS.
-6. Inscription libre : fermée par défaut. `dokku config:set opti-api SELF_REGISTRATION_ENABLED=true` l'ouvre à tous les pays du catalogue (`opti-api/src/common/countries.ts`), à faire une fois le captcha branché. Il n'y a ni pays ni indicatif par défaut : chaque école a le sien.
+6. Inscription libre : `/register` est toujours ouvert, à tous les pays du catalogue (`opti-api/src/common/countries.ts`), et c'est la seule façon d'ouvrir une école (Atlas n'en crée pas). Aucune variable à poser. Il n'y a ni pays ni indicatif par défaut : chaque école a le sien.
 
 ## 6. Antivirus (production)
 

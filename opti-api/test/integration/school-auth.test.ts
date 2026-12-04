@@ -82,7 +82,7 @@ async function open(
       code: schoolCode,
       name: `School ${schoolCode}`,
       countryCode,
-      registeredVia: 'ATLAS',
+      registeredVia: 'SEED',
       enabledModules: modules,
     },
     system,

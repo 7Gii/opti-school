@@ -18,7 +18,6 @@ export default defineConfig({
       CLAMAV_HOST: '127.0.0.1',
       CLAMAV_PORT: '3399',
       STORAGE_LOCAL_DIR: './storage-test',
-      SELF_REGISTRATION_ENABLED: 'true',
       DATABASE_URL:
         process.env.TEST_DATABASE_URL ?? 'postgres://postgres:supersecret@localhost:5570/opti_test',
     },

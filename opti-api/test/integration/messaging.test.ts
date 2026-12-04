@@ -144,7 +144,7 @@ beforeAll(async () => {
       name: 'Messaging School',
       enabledModules: ['MESSAGING'],
       countryCode: 'GN',
-      registeredVia: 'ATLAS',
+      registeredVia: 'SEED',
     },
     { actorId: SYSTEM_ACTOR_ID, actorKind: 'SYSTEM' },
   );

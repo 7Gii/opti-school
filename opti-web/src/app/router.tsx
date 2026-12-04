@@ -4,7 +4,6 @@ import { AppShell } from '../components/AppShell';
 import { AccountsPage } from '../features/accounts/AccountsPage';
 import { AtlasInvitationPage } from '../features/atlas/AtlasInvitationPage';
 import { AtlasLoginPage } from '../features/atlas/AtlasLoginPage';
-import { AtlasNewSchoolPage } from '../features/atlas/AtlasNewSchoolPage';
 import { AtlasRatesPage } from '../features/atlas/AtlasRatesPage';
 import { AtlasSchoolPage } from '../features/atlas/AtlasSchoolPage';
 import { AtlasSchoolsPage } from '../features/atlas/AtlasSchoolsPage';
@@ -71,7 +70,6 @@ export const router = createBrowserRouter([
     element: <AtlasShell />,
     children: [
       { index: true, element: <AtlasSchoolsPage /> },
-      { path: 'schools/new', element: <AtlasNewSchoolPage /> },
       { path: 'schools/:schoolId', element: <AtlasSchoolPage /> },
       { path: 'themes', element: <AtlasThemesPage /> },
       { path: 'rates', element: <AtlasRatesPage /> },

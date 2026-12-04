@@ -44,8 +44,8 @@ healthRouter.get('/api/v1/app-info', (_req, res) => {
     stage: config.APP_STAGE,
     version: version(),
     emulation: emulationFor(config.APP_STAGE, config),
+    // /register is the only way a school is opened, always open (decision of 04/12/2026).
     selfRegistration: {
-      enabled: config.SELF_REGISTRATION_ENABLED,
       // The form shows the currency a school inherits from its country before it is opened.
       countries: knownCountries().map(({ code, currencyCode }) => ({ code, currencyCode })),
     },

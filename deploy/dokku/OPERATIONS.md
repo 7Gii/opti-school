@@ -21,8 +21,9 @@
 
 ## 4. Ouvrir une école
 
-Depuis Atlas (US-43, Lot 0 étape 0.6) ou par l'inscription libre `/register` (US-55). En
-attendant, en préproduction seulement : `dokku run opti-api node dist/db/seed.js` (école DEMO).
+Seulement par l'inscription libre `/register` (US-55), toujours ouverte : Atlas ne crée pas
+d'école (décision du 04/12/2026). En préproduction seulement, l'école DEMO :
+`dokku run opti-api node dist/db/seed.js`.
 Contrôle : `dokku run opti-api node dist/db/admin-cli.js list-schools`.
 
 Premier opérateur Atlas : `dokku run opti-api node dist/db/admin-cli.js create-platform-user
@@ -45,5 +46,6 @@ Premier opérateur Atlas : `dokku run opti-api node dist/db/admin-cli.js create-
    `public.schools` et `audit_logs` d'une école comparés, puis `dokku postgres:destroy
    opti-db-restore`. Le résultat est noté dans `.ai/memory.md`.
 7. HTTPS par Let's Encrypt sur l'API et le web, renouvellement automatique actif.
-8. `SELF_REGISTRATION_ENABLED=false` tant que `/register` n'a pas de captcha.
+8. Captcha de `/register` branché : la page est toujours ouverte (04/12/2026) et, sans lui, seul
+   le limiteur la protège.
 9. Revue de sécurité du code relue et ses corrections livrées.

@@ -250,10 +250,10 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 
 ### 4.11 Plateforme et personnalisation
 
-**US-43 (M) Ouvrir une école.** En tant qu'opérateur Atlas, je crée une école (code unique de 3 à 20 caractères, nom, pays, fuseau, langue, modules activés) ; son espace est prêt sans intervention technique.
+**US-43 (M) Ouvrir une école.** Une école s'ouvre par l'inscription libre (US-55), seule voie depuis la décision du 04/12/2026 : Atlas ne crée pas d'école. Son espace (code unique de 3 à 20 caractères, nom, pays dont découlent le fuseau et la devise) est prêt sans intervention technique.
 
 - Le code n'est jamais réutilisé ; le schéma `tenant_<code>` est créé et migré, les référentiels par défaut sont insérés (sections, types de frais, types de dépenses).
-- Le premier directeur reçoit une invitation par email.
+- Le premier directeur est le responsable qui a rempli le formulaire, actif avec le mot de passe qu'il a choisi.
 - L'école passe de `PROVISIONING` à `ACTIVE` ; une école `SUSPENDED` refuse toute connexion.
 
 **US-44 (M) Activer des modules.** En tant qu'administrateur de plateforme, j'active ou je coupe un module pour une école (cantine, transport, RH avancée, assistant) ; un module coupé disparaît du menu et son API répond `MODULE_DISABLED`, son historique reste lisible.
@@ -274,7 +274,7 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 - Un seul formulaire : nom de l'école, code (3 à 20 caractères, disponibilité vérifiée en direct), pays (liste avec recherche, tous les pays du catalogue : décision du 04/12/2026), email du responsable, mot de passe et confirmation, captcha.
 - L'envoi est idempotent (un double clic ne crée pas deux écoles) et limité (5 essais par 15 min par IP et par email).
 - La validation lance le même provisionnement que US-43 avec l'origine `SELF_REGISTRATION` ; l'écran de succès indique si l'email de bienvenue est parti et mène à la connexion.
-- Ouverte ou fermée par le drapeau `SELF_REGISTRATION_ENABLED` (annoncé par `GET /app-info`) ; toute école inscrite apparaît aussitôt dans Atlas (US-56).
+- Toujours ouverte, sans drapeau (décision du 04/12/2026) : c'est la seule façon d'ouvrir une école ; toute école inscrite apparaît aussitôt dans Atlas (US-56).
 - Après la première connexion, un assistant de démarrage guide : apparence (thème, couleur, logo), classes, grille de frais, import des élèves.
 
 **US-56 (M) Atlas, console de supervision des écoles.** En tant qu'opérateur de la plateforme, je surveille et gère toutes les écoles depuis Atlas (`/atlas`), une console distincte de l'application des écoles, sur le modèle d'Atlas de shoplite.
@@ -282,7 +282,7 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 - Authentification propre : comptes `public.atlas_users`, jeton Atlas exigé sur toute route `/api/v1/atlas/*` ; un jeton d'école y est refusé.
 - Tableau de bord global : une ligne par école (nom, code, pays, statut, origine plateforme ou inscription libre, date d'inscription, dernière activité), filtres et recherche.
 - Fiche détaillée : volumétrie (élèves, classes, personnel, paiements de l'année), stockage utilisé dans le bucket, solde et consommation du crédit SMS/WhatsApp, modules actifs, niveau de migration du schéma.
-- Actions : créer une école (US-43), activer ou couper un module (US-44), suspendre ou réactiver, créditer le compte SMS/WhatsApp d'une école après paiement (§12), gérer le catalogue des thèmes ; chaque action est tracée dans `platform_audit_logs`.
+- Actions : activer ou couper un module (US-44), suspendre ou réactiver, créditer le compte SMS/WhatsApp d'une école après paiement (§12), gérer le catalogue des thèmes ; chaque action est tracée dans `platform_audit_logs`. Atlas ne crée pas d'école (décision du 04/12/2026).
 
 ### 4.12 Scolarité : notes, bulletins, présences
 
@@ -406,7 +406,7 @@ Résolution par requête :
 3. `withTenant(req.tenant, fn)` emprunte une connexion du pool, exécute `SET search_path TO tenant_<code>, public`, puis le réinitialise à la libération ; c'est le seul endroit qui pose un `search_path`.
 4. Les comptes de plateforme n'ont pas d'école par défaut ; une route de plateforme qui agit sur une école lit l'en-tête `X-School-Code` et exige la permission `PLATFORM_TENANT_MANAGE`.
 
-Provisionnement (`POST /api/v1/platform/schools`, US-43) : insertion dans `schools` en `PROVISIONING`, création du schéma, migrations du jeu `tenant`, profil, référentiels par défaut, modules de l'offre, première année scolaire, invitation du directeur, passage en `ACTIVE`, audit dans `platform_audit_logs`.
+Provisionnement (lancé par `POST /api/v1/auth/register`, US-43 et US-55) : insertion dans `schools` en `PROVISIONING`, création du schéma, migrations du jeu `tenant`, profil, référentiels par défaut, modules de l'offre, première année scolaire, compte du directeur, passage en `ACTIVE`, audit dans `platform_audit_logs`.
 
 Migrations : deux jeux, `migrations/public/` et `migrations/tenant/`, suivis dans `public.schema_migrations` et `<tenant>.schema_migrations`. Au démarrage, l'API applique `public` puis `tenant` à chaque école provisionnée. Une migration `tenant` n'écrit jamais de nom de schéma et référence `public.` explicitement.
 
@@ -592,7 +592,7 @@ API REST JSON sous `/api/v1`. L'école vient du jeton (jamais d'un paramètre), 
 
 | Ressource | Endpoints | Stories |
 | --- | --- | --- |
-| Plateforme | `GET/POST /platform/schools` · `PATCH /platform/schools/:id` (statut, modules) · `GET/PATCH /platform/themes` · `GET /platform/storage` | US-43, 44, 48 |
+| Plateforme | `GET /platform/schools` · `PATCH /platform/schools/:id` (statut, modules) · `GET/PATCH /platform/themes` · `GET /platform/storage` | US-43, 44, 48 |
 | Auth et profil | `POST /auth/login` · `/auth/choose-school` · `/auth/refresh` · `/auth/logout` · `/auth/set-password` · `GET /me` · `PATCH /me` (thème, mode, menu, photo) | US-01, 03, 45 |
 | École | `GET/PATCH /school` (profil, logo, thème par défaut, thèmes permis, matricule libre) · `GET /school/storage` | US-45, 46, 48 |
 | Fichiers | `POST /files` (multipart, entité parente) · `GET /files/:id/download-url` · `DELETE /files/:id` | US-47 |
@@ -613,7 +613,7 @@ API REST JSON sous `/api/v1`. L'école vient du jeton (jamais d'un paramètre), 
 | Messagerie | GET/PUT /messaging/templates · POST /messages {channel: sms\|whatsapp, recipients, templateId} · GET /messages (journal) · POST /messaging/webhooks/:provider (statuts de remise) | US-16, 26, 52, 53 |
 | Pointage QR | GET /clock/qr (QR du jour, écran d'entrée) · POST /clock/scan {token} · POST /clock (saisie comptable, motif) | US-36 |
 | Inscription et réglages | POST /auth/register (public, limité) · GET /auth/register/code-available?code= · PUT /school/brand {color} (renvoie les jetons ou le refus de contraste) · GET /school/messaging/credit (solde, consommation, achats) · POST /messaging/webhooks/brevo | US-55, 46, 26 |
-| Atlas | POST /atlas/login · GET /atlas (tableau de bord) · GET /atlas/schools/:id/details · POST /atlas/schools · PATCH /atlas/schools/:id (statut, modules) · POST /atlas/schools/:id/credits {amount, reference} · GET/PATCH /atlas/themes · GET /atlas/storage | US-43, 44, 48, 56 |
+| Atlas | POST /atlas/login · GET /atlas (tableau de bord) · GET /atlas/schools/:id/details · PATCH /atlas/schools/:id (statut, modules) · POST /atlas/schools/:id/credits {amount, reference} · GET/PATCH /atlas/themes · GET /atlas/storage | US-43, 44, 48, 56 |
 
 Chaîne de middlewares : `correlationId` → `rateLimit` → `authenticate` → `resolveTenant` → `requireModule` → `authorize(permission)` → validation zod → handler dans `withTenant`. Paiement, validation, paie et provisionnement s'exécutent chacun dans une transaction. Tâches quotidiennes (verrou Redis, une exécution par école) : rappels J-X, pénalités le lendemain de l'échéance, absences non justifiées, purge des exports.
 
@@ -652,7 +652,7 @@ Procédure (reprise de `deploy/dokku/README.md` de SST) :
 3. Créer le bucket et le compte de service, poser les variables de stockage, vérifier par `dokku run opti-api node dist/db/admin-cli.js storage-check`.
 4. Déployer l'API puis le web : `dokku git:sync --build-if-changes opti-api <dépôt> main`, idem `opti-web`.
 5. HTTPS : `dokku letsencrypt:enable opti-api` et `opti-web`.
-6. Créer le premier administrateur de plateforme (`admin-cli create`), puis provisionner la première école (US-43).
+6. Créer le premier administrateur de plateforme (`admin-cli create`) ; la première école s'ouvre par `/register` (US-55).
 7. Vérifier : `/health`, `/health/tenant` avec `X-School-Code`, `/app-info` (émulations à `false` en production), un email réel, un fichier EICAR rejeté.
 
 Environnements, comme SST : développement (Mac + Docker Compose), préproduction locale (VM Dokku d'OrbStack partagée), préproduction publique (VM + HTTPS, données fictives), production. `deploy/dokku/OPERATIONS.md` décrit mises à jour (sauvegarde `postgres:export` avant toute migration, API puis web), retour arrière, sauvegardes chiffrées quotidiennes, rotation des secrets et ouverture d'une école.

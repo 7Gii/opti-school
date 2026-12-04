@@ -17,7 +17,8 @@ export const provisionSchoolInput = z.object({
     .regex(/^[a-z]{3,30}$/)
     .default('encre'),
   enabledModules: z.array(z.string().regex(/^[A-Z][A-Z_]{1,39}$/)).default([]),
-  registeredVia: z.enum(['ATLAS', 'SELF_REGISTRATION', 'SEED']),
+  // ATLAS stays in the table for the schools opened before 04/12/2026; Atlas opens none since.
+  registeredVia: z.enum(['SELF_REGISTRATION', 'SEED']),
 });
 export type ProvisionSchoolInput = z.input<typeof provisionSchoolInput>;
 
@@ -46,7 +47,7 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * Provisions a school (USR section 7, US-43 and US-55): row PROVISIONING, schema and tenant
+ * Provisions a school (USR section 7, US-55 and the seed): row PROVISIONING, schema and tenant
  * migrations, profile, then ACTIVE. Each step is its own transaction; a failure leaves the
  * school in PROVISIONING, visible in Atlas, never half ACTIVE.
  */

@@ -4,16 +4,13 @@ import { z } from 'zod';
 import { requirePlatformUser } from '../../common/auth/authenticate.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { env } from '../../config/env.js';
-import { SCHOOL_CODE_PATTERN } from '../../db/schema-names.js';
 import { listRates, setRate, topUp } from '../messaging/credit.service.js';
 import { CHANNELS } from '../messaging/units.js';
-import { knownCountries } from '../../common/countries.js';
 import {
   getSchoolDetails,
   listModules,
   listSchoolsForAtlas,
   listThemes,
-  openSchool,
   setThemeActive,
   updateSchool,
 } from './atlas-schools.service.js';
@@ -22,17 +19,6 @@ const moduleCode = z.string().regex(/^[A-Z][A-Z_]{1,39}$/);
 const listQuery = z.object({
   search: z.string().trim().min(1).max(100).optional(),
   status: z.enum(['PROVISIONING', 'ACTIVE', 'SUSPENDED', 'ARCHIVED']).optional(),
-});
-const newSchoolBody = z.object({
-  code: z.string().regex(SCHOOL_CODE_PATTERN),
-  name: z.string().trim().min(2).max(200),
-  countryCode: z.string().regex(/^[A-Z]{2}$/),
-  enabledModules: z.array(moduleCode).max(40).default([]),
-  director: z.object({
-    firstName: z.string().trim().min(1).max(100),
-    lastName: z.string().trim().min(1).max(100),
-    email: z.email().max(254),
-  }),
 });
 const schoolChangeBody = z
   .object({
@@ -63,20 +49,14 @@ function operatorOf(req: Request): { userId: string; correlationId: string } {
 
 /**
  * Atlas console (US-43, US-44, US-56), under /api/v1/atlas. Every route requires the token of
- * an Atlas account: the token of a school account is refused whatever its role.
+ * an Atlas account: the token of a school account is refused whatever its role. Atlas follows
+ * the schools and opens none: a school opens itself through /register (decision of 04/12/2026).
  */
 export const atlasRouter = Router();
-atlasRouter.use(
-  ['/schools', '/modules', '/themes', '/countries', '/message-rates'],
-  requirePlatformUser,
-);
+atlasRouter.use(['/schools', '/modules', '/themes', '/message-rates'], requirePlatformUser);
 
 atlasRouter.get('/schools', async (req, res) => {
   res.json(await listSchoolsForAtlas(listQuery.parse(req.query)));
-});
-
-atlasRouter.post('/schools', async (req, res) => {
-  res.status(201).json(await openSchool(newSchoolBody.parse(req.body), operatorOf(req)));
 });
 
 atlasRouter.get('/schools/:schoolId', async (req, res) => {
@@ -90,10 +70,6 @@ atlasRouter.patch('/schools/:schoolId', async (req, res) => {
 
 atlasRouter.get('/modules', async (_req, res) => {
   res.json({ items: await listModules() });
-});
-
-atlasRouter.get('/countries', (_req, res) => {
-  res.json({ items: knownCountries() });
 });
 
 atlasRouter.get('/themes', async (_req, res) => {

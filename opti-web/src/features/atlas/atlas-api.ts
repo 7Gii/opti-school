@@ -1,4 +1,3 @@
-import { type CountryChoice } from '../../components/CountryPicker';
 import { type StatusTone } from '../../components/StatusBadge';
 import { atlasRequest } from './atlas-session';
 
@@ -60,14 +59,6 @@ export interface StorageReport {
   schools: { schoolId: string; code: string; name: string; usedBytes: number; fileCount: number }[];
 }
 
-export interface NewSchool {
-  code: string;
-  name: string;
-  countryCode: string;
-  enabledModules: string[];
-  director: { firstName: string; lastName: string; email: string };
-}
-
 export function fetchDashboard(search: string, status: SchoolStatus | null): Promise<Dashboard> {
   const query = new URLSearchParams();
   if (search) query.set('search', search);
@@ -79,9 +70,6 @@ export function fetchDashboard(search: string, status: SchoolStatus | null): Pro
 export const fetchSchool = (schoolId: string): Promise<SchoolDetails> =>
   atlasRequest<SchoolDetails>(`/schools/${schoolId}`);
 
-export const createSchool = (school: NewSchool): Promise<SchoolDetails> =>
-  atlasRequest<SchoolDetails>('/schools', { method: 'POST', body: school });
-
 export const changeSchool = (
   schoolId: string,
   change: { status?: 'ACTIVE' | 'SUSPENDED'; enabledModules?: string[]; reason?: string },
@@ -90,13 +78,6 @@ export const changeSchool = (
 
 export const fetchModules = async (): Promise<CatalogueModule[]> =>
   (await atlasRequest<{ items: CatalogueModule[] }>('/modules')).items;
-
-/** Countries a school may be opened in, each with the currency the school inherits. */
-export const fetchCountries = async (): Promise<CountryChoice[]> =>
-  (await atlasRequest<{ items: CountryChoice[] }>('/countries')).items.map((item) => ({
-    code: item.code,
-    currencyCode: item.currencyCode,
-  }));
 
 export const fetchThemes = (): Promise<ThemeCatalogue> => atlasRequest<ThemeCatalogue>('/themes');
 

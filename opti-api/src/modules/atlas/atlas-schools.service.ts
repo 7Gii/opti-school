@@ -1,12 +1,9 @@
 import { recordPlatform } from '../../common/audit/audit.js';
-import { forgetSchool, loadSchool } from '../../common/auth/school-context.js';
+import { forgetSchool } from '../../common/auth/school-context.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { tenantSchemaFor } from '../../db/schema-names.js';
 import { withPublic, withTenant } from '../../db/tenant.js';
 import { storageUsage } from '../files/file.service.js';
-import { findCountry } from '../../common/countries.js';
-import { provisionSchool } from '../schools/provisioning.service.js';
-import { createUser, sendInvitation } from '../users/user.service.js';
 
 export type SchoolStatus = 'PROVISIONING' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
 
@@ -153,51 +150,6 @@ export async function getSchoolDetails(schoolId: string): Promise<SchoolDetails>
       currencyCode: row.currency_code,
     },
   };
-}
-
-export interface NewSchool {
-  code: string;
-  name: string;
-  countryCode: string;
-  enabledModules: string[];
-  director: { firstName: string; lastName: string; email: string };
-}
-
-/**
- * Opens a school from Atlas (US-43): provisioning, then its first director, invited by a
- * one-time link. The school is ready without any technical step.
- */
-export async function openSchool(
-  input: NewSchool,
-  operator: { userId: string; correlationId: string },
-): Promise<SchoolDetails> {
-  const country = findCountry(input.countryCode);
-  if (!country) throw new AppError('COUNTRY_UNKNOWN', 400, 'Unknown country');
-  const school = await provisionSchool(
-    {
-      code: input.code,
-      name: input.name,
-      countryCode: country.code,
-      enabledModules: input.enabledModules,
-      registeredVia: 'ATLAS',
-    },
-    { actorId: operator.userId, actorKind: 'PLATFORM_USER', correlationId: operator.correlationId },
-  );
-  const context = await loadSchool(school.schoolId);
-  if (!context) throw new AppError('NOT_FOUND', 404);
-  const director = await createUser(
-    context,
-    { ...input.director, roles: ['DIRECTOR'] },
-    // The operator is no account of the school: the tenant log names the system.
-    {
-      actorId: operator.userId,
-      actorKind: 'SYSTEM',
-      status: 'INVITED',
-      correlationId: operator.correlationId,
-    },
-  );
-  await sendInvitation(context, director);
-  return getSchoolDetails(school.schoolId);
 }
 
 /**

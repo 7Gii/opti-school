@@ -43,7 +43,7 @@ export class Harness {
 
   async open(code: string, roles: Role[], enabledModules: string[] = []): Promise<void> {
     const created = await provisionSchool(
-      { code, name: `School ${code}`, countryCode: 'GN', registeredVia: 'ATLAS', enabledModules },
+      { code, name: `School ${code}`, countryCode: 'GN', registeredVia: 'SEED', enabledModules },
       system,
     );
     const school = await loadSchool(created.schoolId);

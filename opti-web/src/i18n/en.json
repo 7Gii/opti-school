@@ -106,7 +106,6 @@
     "FILE_NOT_AVAILABLE": "This file is not available yet.",
     "SERVICE_UNAVAILABLE": "Service unavailable for the moment. Try again shortly.",
     "SCHOOL_CODE_TAKEN": "This school code is already taken.",
-    "REGISTRATION_CLOSED": "Registration is closed for now.",
     "COUNTRY_NOT_OPEN": "This country is not open to registration yet.",
     "COUNTRY_UNKNOWN": "This country is not known.",
     "REQUEST_IN_PROGRESS": "Your request is already running. Wait a moment.",
@@ -415,7 +414,6 @@
     "schools": {
       "title": "Schools",
       "intro": "Every school of the platform, newest first.",
-      "new": "New school",
       "search": "Search by name or code",
       "all": "All",
       "school": "School",
@@ -450,14 +448,6 @@
         "help": "The school gets its access and its data back as it left them.",
         "submit": "Reopen"
       }
-    },
-    "newSchool": {
-      "title": "New school",
-      "intro": "The space of the school is ready on submit, with no technical step.",
-      "modules": "Modules on top of the core",
-      "director": "Director",
-      "directorHelp": "This person receives a link by e-mail to set a password.",
-      "submit": "Create the school"
     },
     "themes": {
       "title": "Themes",
@@ -536,8 +526,6 @@
     "register": "Create my school",
     "registerTitle": "Is your school not on opti-school yet?",
     "registerHelp": "One form is enough: you will be its head.",
-    "schoolTitle": "Are you a school?",
-    "schoolHelp": "This page is for the operators of the platform.",
     "schoolSignIn": "Go to my school sign-in"
   },
   "forgot": {
@@ -580,7 +568,6 @@
     "submit": "Create my school",
     "pending": "Creating...",
     "toLogin": "I already have an account",
-    "closed": "Registration is closed for now.",
     "doneNote": "Welcome!",
     "done": "Your school is open, under the code {{code}}.",
     "mailSent": "A welcome e-mail has just left. Sign in with your e-mail address and your password.",

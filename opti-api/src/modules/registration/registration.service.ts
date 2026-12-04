@@ -39,14 +39,8 @@ const PENDING = 'PENDING';
 /** The live check of the code runs at each pause of the typing: a wider limit than a sign-in. */
 const CODE_CHECK_LIMIT = 60;
 
-function assertOpen(): void {
-  if (!env().SELF_REGISTRATION_ENABLED)
-    throw new AppError('REGISTRATION_CLOSED', 403, 'Self-registration is closed');
-}
-
 /** Whether a school code is free (US-55). Says nothing else about the school that holds it. */
 export async function isCodeAvailable(code: string, ip: string): Promise<boolean> {
-  assertOpen();
   await consumeAttempt('register-code', [`ip:${ip}`], CODE_CHECK_LIMIT);
   if (!isValidSchoolCode(code)) return false;
   return (await withPublic((db) => findSchoolByCode(db, code))) === undefined;
@@ -99,15 +93,14 @@ async function open(input: Registration, correlationId: string): Promise<Registr
 }
 
 /**
- * Self-registration of a school (US-55): same provisioning as Atlas with the origin
- * SELF_REGISTRATION. Limited per IP and per e-mail; a repeat with the same idempotency key
+ * Self-registration of a school (US-55), the only way a school is opened: Atlas opens none
+ * (decision of 04/12/2026). Origin SELF_REGISTRATION. Limited per IP and per e-mail; a repeat with the same idempotency key
  * (double click, retry after a timeout) returns the first answer instead of a second school.
  */
 export async function registerSchool(
   input: Registration,
   context: { ip: string; correlationId: string; idempotencyKey: string | null },
 ): Promise<RegistrationResult> {
-  assertOpen();
   const slot = context.idempotencyKey
     ? `opti:idem:register:${sha256(context.idempotencyKey)}`
     : null;

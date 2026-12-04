@@ -129,17 +129,19 @@ se retire pas). Chaque action écrit `platform_audit_logs`.
 
 Inscription libre (`modules/registration`, US-55) : `GET /auth/register/code-available?code=`
 (60 essais par 15 min et par IP) et `POST /auth/register` (5 essais par 15 min, par IP et par
-e-mail). Même provisionnement qu'Atlas avec l'origine `SELF_REGISTRATION` ; le directeur est
-actif avec le mot de passe choisi ; la réponse dit si l'e-mail de bienvenue est parti. En-tête
+e-mail). C'est la seule façon d'ouvrir une école : Atlas n'en crée pas, et la page est toujours
+ouverte, sans drapeau (décision du 04/12/2026). Provisionnement avec l'origine
+`SELF_REGISTRATION` (`SEED` pour l'école DEMO ; `ATLAS` ne reste en base que pour les écoles
+ouvertes avant) ; le directeur est actif avec le mot de passe choisi ; la réponse dit si l'e-mail de bienvenue est parti. En-tête
 `Idempotency-Key` : la réponse est gardée 24 h dans Redis et rejouée, un envoi encore en cours
-répond `REQUEST_IN_PROGRESS`. Fermée (`REGISTRATION_CLOSED`) sans
-`SELF_REGISTRATION_ENABLED=true` ; tous les pays du catalogue sont ouverts, un autre est refusé
-(`COUNTRY_NOT_OPEN`) ; `GET /app-info` annonce les deux (`selfRegistration.countries` :
+répond `REQUEST_IN_PROGRESS`. Tous les pays du catalogue sont ouverts, un autre est refusé
+(`COUNTRY_NOT_OPEN`) ; `GET /app-info` les annonce (`selfRegistration.countries` :
 `{ code, currencyCode }` par pays, pour montrer la devise avant la création). Le catalogue
 `common/countries.ts` donne à l'école le fuseau, la devise et l'indicatif de son pays : le pays est
 obligatoire à la création (`provisionSchool`, `COUNTRY_UNKNOWN` hors catalogue), il n'y a pas de
 pays par défaut, et ni la devise ni le fuseau ne se saisissent (décision du 04/12/2026).
-Captcha : non branché, fournisseur à choisir.
+Captcha : non branché, fournisseur à choisir ; tant qu'il manque, seul le limiteur protège une
+page toujours ouverte.
 
 En local, `npm run dev`, `migrate`, `seed` et `admin` lisent `opti-api/.env`
 (`--env-file-if-exists`).
@@ -427,7 +429,6 @@ flottant. Web : `features/fees`, `features/payments` (`/payments`, `/payments/re
 | `BREVO_API_KEY`, `BREVO_FROM`, `BREVO_SMS_SENDER`, `BREVO_WHATSAPP_SENDER`, `BREVO_WHATSAPP_TEMPLATE_IDS` | aucun | messages |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | aucun, 3310 | antivirus |
 | `DEFAULT_THEME` | `encre` | thème de repli |
-| `SELF_REGISTRATION_ENABLED` | `false` | inscription libre `/register` (tous les pays du catalogue) |
 | `APP_VERSION` / `GIT_REV` | `dev` | version renvoyée par `/health` |
 | `VITE_API_URL` (web, au build) | `http://localhost:3320` | adresse de l'API vue par le navigateur |
 

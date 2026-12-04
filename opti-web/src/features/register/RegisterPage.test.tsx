@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '../../app/App';
@@ -8,7 +8,6 @@ import { useSession } from '../auth/session';
 
 const OPEN = {
   selfRegistration: {
-    enabled: true,
     countries: [
       { code: 'GN', currencyCode: 'GNF' },
       { code: 'SN', currencyCode: 'XOF' },
@@ -81,24 +80,15 @@ describe('RegisterPage', () => {
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('mariama');
   });
 
-  it('blocks a taken code and says when registration is closed', async () => {
+  it('blocks a taken code', async () => {
     mockApi({
       '/app-info': () => jsonReply(200, OPEN),
       '/auth/register/code-available': () => jsonReply(200, { available: false }),
     });
     await router.navigate('/register');
-    const view = render(<App />);
+    render(<App />);
     fill("Code de l'école", 'TAKEN');
     expect(await screen.findByText('Code déjà pris')).toBeInTheDocument();
-    view.unmount();
-
-    mockApi({
-      '/app-info': () => jsonReply(200, { selfRegistration: { enabled: false, countries: [] } }),
-    });
-    render(<App />);
-    await waitFor(() =>
-      expect(screen.getByText('Les inscriptions sont fermées pour le moment.')).toBeInTheDocument(),
-    );
   });
 });
 
@@ -109,12 +99,7 @@ describe('RegisterInvite', () => {
 
   it('offers to create a school under the sign-in, and shows no account badge to a visitor', async () => {
     useSession.setState({ status: 'signedOut', accessToken: null, me: null });
-    mockApi({
-      '/app-info': () =>
-        jsonReply(200, {
-          selfRegistration: { enabled: true, countries: [{ code: 'GN', currencyCode: 'GNF' }] },
-        }),
-    });
+    mockApi({ '/app-info': () => jsonReply(200, OPEN) });
     await router.navigate('/login');
     render(<App />);
     expect(await screen.findByRole('link', { name: 'Créer mon école' })).toHaveAttribute(
@@ -124,16 +109,18 @@ describe('RegisterInvite', () => {
     expect(screen.queryByRole('button', { name: 'Menu du compte' })).not.toBeInTheDocument();
   });
 
-  it('sends a school from the Atlas sign-in to its own, and hides the creation where it is closed', async () => {
-    mockApi({
-      '/app-info': () => jsonReply(200, { selfRegistration: { enabled: false, countries: [] } }),
-    });
+  it('sends a school from the Atlas sign-in to its own, or to its creation', async () => {
+    mockApi({ '/app-info': () => jsonReply(200, OPEN) });
     await router.navigate('/atlas/login');
     render(<App />);
     expect(
       await screen.findByRole('link', { name: 'Aller à la connexion de mon école' }),
     ).toHaveAttribute('href', '/login');
-    expect(screen.queryByRole('link', { name: 'Créer mon école' })).not.toBeInTheDocument();
+    // Atlas opens no school (04/12/2026): a school creates itself through /register.
+    expect(screen.getByRole('link', { name: 'Créer mon école' })).toHaveAttribute(
+      'href',
+      '/register',
+    );
     expect(screen.queryByRole('button', { name: 'Menu du compte' })).not.toBeInTheDocument();
   });
 });

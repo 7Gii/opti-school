@@ -40,10 +40,15 @@ linked postgres "$DB" "$API"      # DATABASE_URL
 linked redis "$REDIS" "$API"      # REDIS_URL
 
 # --- Images: each app is built from its own folder, from the main branch --------------
+# The builder is pinned to dockerfile: left to detection, Dokku falls back to herokuish as soon
+# as it misses the Dockerfile (build-dir not applied), which fails far from the cause ("Unable to
+# select a buildpack", or "unknown flag: --build-arg" on the web build options).
 for name in "$API" "$WEB"; do dokku git:set "$name" deploy-branch main; done
 dokku builder:set "$API" build-dir opti-api
+dokku builder:set "$API" selected dockerfile
 dokku builder-dockerfile:set "$API" dockerfile-path Dockerfile
 dokku builder:set "$WEB" build-dir opti-web
+dokku builder:set "$WEB" selected dockerfile
 dokku builder-dockerfile:set "$WEB" dockerfile-path Dockerfile
 
 # --- Domains and ports ---------------------------------------------------------------

@@ -54,7 +54,7 @@ describe('school provisioning', () => {
         code: 'ALPHA',
         name: 'École Alpha',
         countryCode: 'GN',
-        registeredVia: 'ATLAS',
+        registeredVia: 'SEED',
         enabledModules: ['ACADEMICS'],
       },
       system,
@@ -78,7 +78,7 @@ describe('school provisioning', () => {
   it('refuses a code already used', async () => {
     await expect(
       provisionSchool(
-        { code: 'ALPHA', name: 'Autre', countryCode: 'GN', registeredVia: 'ATLAS' },
+        { code: 'ALPHA', name: 'Autre', countryCode: 'GN', registeredVia: 'SEED' },
         system,
       ),
     ).rejects.toMatchObject({
@@ -93,7 +93,7 @@ describe('school provisioning', () => {
           code: 'BETA',
           name: 'Beta',
           countryCode: 'GN',
-          registeredVia: 'ATLAS',
+          registeredVia: 'SEED',
           enabledModules: ['FORUM'],
         },
         system,
@@ -105,7 +105,7 @@ describe('school provisioning', () => {
 
   it('takes the time zone and the currency of the country, and refuses an unknown one', async () => {
     const school = await provisionSchool(
-      { code: 'DELTA', name: 'École Delta', countryCode: 'SN', registeredVia: 'ATLAS' },
+      { code: 'DELTA', name: 'École Delta', countryCode: 'SN', registeredVia: 'SEED' },
       system,
     );
     const row = await withPublic((db) =>
@@ -119,7 +119,7 @@ describe('school provisioning', () => {
     ]);
     await expect(
       provisionSchool(
-        { code: 'EPSILON', name: 'Epsilon', countryCode: 'FR', registeredVia: 'ATLAS' },
+        { code: 'EPSILON', name: 'Epsilon', countryCode: 'FR', registeredVia: 'SEED' },
         system,
       ),
     ).rejects.toMatchObject({ code: 'COUNTRY_UNKNOWN' });
@@ -140,7 +140,7 @@ describe('school provisioning', () => {
 
   it('keeps each school in its own schema', async () => {
     await provisionSchool(
-      { code: 'GAMMA', name: 'École Gamma', countryCode: 'GN', registeredVia: 'ATLAS' },
+      { code: 'GAMMA', name: 'École Gamma', countryCode: 'GN', registeredVia: 'SEED' },
       system,
     );
     const names = await withTenant({ schema: 'tenant_gamma' }, (db) =>

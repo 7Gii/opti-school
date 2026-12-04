@@ -15,7 +15,7 @@ import { useDebounced } from '../../lib/use-debounced';
 import { SCHOOL_CODE_PATTERN, suggestSchoolCode, toSchoolCode } from './school-code';
 
 interface AppInfo {
-  selfRegistration?: { enabled: boolean; countries: CountryChoice[] };
+  selfRegistration?: { countries: CountryChoice[] };
 }
 
 interface Registered {
@@ -94,21 +94,6 @@ export function RegisterPage() {
     event.preventDefault();
     if (ready) register.mutate();
   };
-
-  if (info.data && !info.data.selfRegistration?.enabled)
-    return (
-      <PublicFrame>
-        <div className="card flex w-full max-w-md flex-col gap-4 p-6">
-          <h1 className="text-2xl font-bold">
-            <span className="highlight">{t('register.title')}</span>
-          </h1>
-          <p className="text-sm text-fg-muted">{t('register.closed')}</p>
-          <Link to="/login" className="text-sm text-primary underline">
-            {t('register.toLogin')}
-          </Link>
-        </div>
-      </PublicFrame>
-    );
 
   if (register.data)
     return (

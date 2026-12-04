@@ -104,7 +104,7 @@ beforeAll(async () => {
         code,
         name: `School ${code}`,
         countryCode: 'GN',
-        registeredVia: 'ATLAS',
+        registeredVia: 'SEED',
         enabledModules: [],
       },
       system,

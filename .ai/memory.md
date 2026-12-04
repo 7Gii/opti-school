@@ -60,6 +60,12 @@
   `TEST_DATABASE_URL=postgres://postgres:supersecret@localhost:5570/opti_<nom>_test` et
   `TEST_REDIS_URL=redis://localhost:6510/<n>`, et ne pas lancer en parallèle un fichier qui
   utilise le port 3399 (constaté le 01/12/2026).
+- Premier `git:sync` sur l'hôte Dokku : les deux apps sont parties sur herokuish (« Unable to
+  select a buildpack » pour l'API, « unknown flag: --build-arg » pour le web). Dokku applique
+  `build-dir` avant de choisir le builder ; il n'a donc pas trouvé de `Dockerfile` à la racine, ce
+  qui veut dire que `build-dir` n'était pas posé sur ces apps. `setup.sh` impose désormais aussi
+  `builder:set <app> selected dockerfile`, et le README §3 demande `dokku builder:report` avant
+  de déployer (constaté le 04/12/2026).
 - L'ordre des fichiers d'intégration n'est pas fixe (vitest le choisit, il diffère entre la CI et
   un poste). `messaging.test.ts` suspend dans son `beforeAll` toutes les écoles déjà créées : un
   test ne suppose donc jamais l'état des écoles des autres fichiers, il compare à la liste lue.
@@ -95,8 +101,9 @@
 - WhatsApp refuse un texte libre envoyé par une entreprise : chaque type de message doit avoir un
   modèle approuvé chez Brevo, déclaré dans `BREVO_WHATSAPP_TEMPLATE_IDS`. Sans lui, seul le SMS part.
 - Aucun tarif en base hors démonstration : un pays sans tarif dans Atlas refuse l'envoi.
-- `/register` n'a pas encore de captcha (fournisseur à choisir) : limiteur et drapeau seulement.
-  Laisser `SELF_REGISTRATION_ENABLED=false` en production tant qu'il manque.
+- `/register` n'a pas encore de captcha (fournisseur à choisir) : limiteur seulement. Depuis le
+  04/12/2026 la page est toujours ouverte, y compris en production : un robot peut créer jusqu'à
+  5 écoles par 15 min et par IP. Le captcha est à brancher avant d'ouvrir la production.
 - La fiche Atlas d'une école ne montre pas encore élèves, classes ni paiements (lots 1 et 2) ; la
   recharge du crédit de messages arrive à l'étape 0.7.
 - Inscription libre : si la création du directeur échoue après le provisionnement, l'école existe
@@ -206,6 +213,7 @@
 | 01/12/2026 | Affectation des enseignants (US-31) : plusieurs classes et plusieurs matières se cochent à la fois ; chaque matière cochée va dans toutes les classes cochées qui l'enseignent, et une matière absente d'une classe y est simplement ignorée (affichée « 2 sur 3 »). « Enregistrer » enregistre aussi les affectations cochées mais pas encore ajoutées, pour qu'un choix ne se perde pas en silence. Aucun changement d'API : `PUT /teachers/:id/assignments` reçoit toujours la liste complète | Gii (demande), mise en oeuvre : Claude |
 | 01/12/2026 | Clôture de l'année (étape 7.4) corrigée après la recette de bout en bout sur une école dédiée (RECETTE, locale). Deux défauts rendaient la clôture impossible : (1) « Appliquer les barèmes proposés » ouvre les périodes des quatre sections, mais seule une section qui a une classe peut clôturer ses périodes (écran des résultats d'une classe) ; une école qui n'enseigne pas toutes les sections restait bloquée, même en les désactivant ; (2) une période retirée des règles passe inactive sans être clôturée, restait comptée et ne pouvait plus être clôturée (`NOT_FOUND`), même par l'API. `countOpenPeriods` ne compte plus que les périodes actives d'une section qui a une classe active dans l'année. Le lien « Ouvrir l'écran » du point des périodes mène aux résultats (`/academics/results`) et non plus aux paramètres, où rien ne se clôture. TP-56 | Gii (demande), mise en oeuvre : Claude |
 | 04/12/2026 | Aucun pays par défaut : `DEFAULT_CALLING_CODE` et `OPEN_COUNTRIES` sont retirées, ainsi que la Guinée par défaut de la création d'une école (`provisionSchool`) et de `public.schools` (`public/0005`). Chaque école a son pays, dont découlent fuseau, devise et indicatif (catalogue `common/countries.ts`, déplacé de `registration/`). Un numéro saisi sans indicatif dans l'école prend celui du pays de l'école (`SchoolContext.callingCode`) ; à la connexion et au mot de passe oublié, où l'école n'est pas connue, l'indicatif est obligatoire (`PHONE_PREFIX_REQUIRED`, aide sous le champ). `/register` ouvre tous les pays du catalogue. Remplace la ligne du 30/11/2026 sur `OPEN_COUNTRIES` ; TP-60. À reporter dans le USR (Claude Docs) | Gii |
+| 04/12/2026 | Atlas ne crée plus d'école : `POST /atlas/schools`, `GET /atlas/countries` et l'écran `/atlas/schools/new` sont retirés. Une école s'ouvre seulement par `/register` (US-55), toujours ouvert : `SELF_REGISTRATION_ENABLED` et `REGISTRATION_CLOSED` sont retirés, `GET /app-info` n'annonce plus que les pays. Atlas garde le suivi, les modules, la suspension, le crédit, les tarifs et les thèmes. `registered_via` accepte encore `ATLAS` en base pour les écoles déjà ouvertes ; le provisionnement n'accepte plus que `SELF_REGISTRATION` et `SEED`. US-43, US-55 et US-56 revus ; TP-15 et TP-16 adaptés. Risque : sans captcha, seul le limiteur protège `/register` (§2). À reporter dans le USR (Claude Docs) | Gii |
 | 03/12/2026 | Le déploiement Dokku (préproduction et production) est lancé à la main par Gii : le job `deploy` de la CI est retiré (il échouait faute de `DOKKU_HOST`). La CI ne fait plus que les contrôles. Remplace « pas de déploiement manuel » et le déploiement continu de `rules.md` §7 ; TP-06 adapté | Gii |
 
 ## 3. Statut des migrations

@@ -106,7 +106,6 @@
     "FILE_NOT_AVAILABLE": "Ce fichier n'est pas encore disponible.",
     "SERVICE_UNAVAILABLE": "Service momentanément indisponible. Réessayez dans un instant.",
     "SCHOOL_CODE_TAKEN": "Ce code d'école est déjà pris.",
-    "REGISTRATION_CLOSED": "Les inscriptions sont fermées pour le moment.",
     "COUNTRY_NOT_OPEN": "Ce pays n'est pas encore ouvert à l'inscription.",
     "COUNTRY_UNKNOWN": "Ce pays n'est pas reconnu.",
     "REQUEST_IN_PROGRESS": "Votre demande est déjà en cours. Patientez un instant.",
@@ -415,7 +414,6 @@
     "schools": {
       "title": "Écoles",
       "intro": "Toutes les écoles de la plateforme, de la plus récente à la plus ancienne.",
-      "new": "Nouvelle école",
       "search": "Rechercher par nom ou par code",
       "all": "Toutes",
       "school": "École",
@@ -450,14 +448,6 @@
         "help": "L'école retrouve ses accès et ses données telles qu'elle les a laissées.",
         "submit": "Réactiver"
       }
-    },
-    "newSchool": {
-      "title": "Nouvelle école",
-      "intro": "L'espace de l'école est prêt dès la validation, sans étape technique.",
-      "modules": "Modules en plus du socle",
-      "director": "Directeur ou directrice",
-      "directorHelp": "Cette personne reçoit par e-mail un lien pour créer son mot de passe.",
-      "submit": "Créer l'école"
     },
     "themes": {
       "title": "Thèmes",
@@ -536,8 +526,6 @@
     "register": "Créer mon école",
     "registerTitle": "Votre école n'est pas encore sur opti-school ?",
     "registerHelp": "Un formulaire suffit : vous en serez le directeur ou la directrice.",
-    "schoolTitle": "Vous êtes une école ?",
-    "schoolHelp": "Cette page est réservée aux opérateurs de la plateforme.",
     "schoolSignIn": "Aller à la connexion de mon école"
   },
   "forgot": {
@@ -580,7 +568,6 @@
     "submit": "Créer mon école",
     "pending": "Création en cours...",
     "toLogin": "J'ai déjà un compte",
-    "closed": "Les inscriptions sont fermées pour le moment.",
     "doneNote": "Bienvenue !",
     "done": "Votre école est ouverte, sous le code {{code}}.",
     "mailSent": "Un e-mail de bienvenue vient de partir. Connectez-vous avec votre adresse e-mail et votre mot de passe.",

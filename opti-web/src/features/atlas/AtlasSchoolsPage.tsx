@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 
 import { ErrorNote } from '../../components/ErrorNote';
 import { StatusBadge } from '../../components/StatusBadge';
-import { AddIcon, SearchIcon } from '../../icons';
+import { SearchIcon } from '../../icons';
 import { countryName, formatDate } from '../../lib/format';
 import { useDebounced } from '../../lib/use-debounced';
 
@@ -33,10 +33,6 @@ export function AtlasSchoolsPage() {
           </h1>
           <p className="mt-2 text-sm text-fg-muted">{t('atlas.schools.intro')}</p>
         </div>
-        <Link to="/atlas/schools/new" className="btn">
-          <AddIcon className="size-4" aria-hidden />
-          {t('atlas.schools.new')}
-        </Link>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

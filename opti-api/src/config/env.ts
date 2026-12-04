@@ -47,13 +47,10 @@ const envSchema = z
     CLAMAV_HOST: optionalString,
     CLAMAV_PORT: z.coerce.number().int().positive().default(3310),
 
-    // Public page /register (US-55): closed unless switched on. The calling code of a phone
-    // number and the countries open to registration come from the country catalogue
-    // (common/countries.ts), never from a default of the host (decision of 04/12/2026).
-    SELF_REGISTRATION_ENABLED: z
-      .enum(['true', 'false'])
-      .default('false')
-      .transform((value) => value === 'true'),
+    // No switch for the public page /register (US-55): it is the only way a school is opened,
+    // so it is always open (decision of 04/12/2026). The calling code of a phone number and the
+    // countries open to registration come from the country catalogue (common/countries.ts),
+    // never from a default of the host.
 
     DEFAULT_THEME: z.string().min(1).default('encre'),
   })

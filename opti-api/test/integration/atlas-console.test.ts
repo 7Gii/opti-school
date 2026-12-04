@@ -7,7 +7,6 @@ import { createApp } from '../../src/app.js';
 import { signAccessToken } from '../../src/common/auth/tokens.js';
 import { type Mail } from '../../src/common/mail/mailer.js';
 import { closeRedis, redis } from '../../src/common/redis.js';
-import { env } from '../../src/config/env.js';
 import { migrateAll } from '../../src/db/migrate.js';
 import { closePool } from '../../src/db/pool.js';
 import { withPublic } from '../../src/db/tenant.js';
@@ -72,25 +71,11 @@ const registration = (code: string, email: string): Record<string, string> => ({
   password: PASSWORD,
 });
 
-async function openFromAtlas(code: string, email: string): Promise<Reply> {
-  return call('POST', '/atlas/schools', {
-    token: operator,
-    body: {
-      code,
-      name: `School ${code}`,
-      countryCode: 'GN',
-      enabledModules: ['CANTEEN'],
-      director: { firstName: 'Fatou', lastName: 'Director', email },
-    },
-  });
-}
-
-/** The invited director sets a password from the link, then signs in. */
-async function directorToken(email: string): Promise<string> {
-  const token = /token=([\w-]+)/.exec(lastMail('SCHOOL_INVITATION').text)?.[1];
-  const set = await call('POST', '/auth/set-password', { body: { token, password: PASSWORD } });
-  expect(set.status).toBe(204);
-  return sessionOf(email);
+/** A school opens itself through /register, the only way since 04/12/2026; Atlas follows it. */
+async function registerSchool(code: string, email: string): Promise<string> {
+  const created = await call('POST', '/auth/register', { body: registration(code, email) });
+  expect(created.status).toBe(201);
+  return created.body.schoolId as string;
 }
 
 async function sessionOf(email: string): Promise<string> {
@@ -140,45 +125,23 @@ describe('Atlas console (TP-15)', () => {
       userId: '11111111-1111-4111-8111-111111111111',
       schoolId: '22222222-2222-4222-8222-222222222222',
     });
-    for (const path of ['/atlas/schools', '/atlas/modules', '/atlas/themes', '/atlas/countries'])
+    for (const path of ['/atlas/schools', '/atlas/modules', '/atlas/themes'])
       expect((await call('GET', path, { token: school })).status).toBe(403);
   });
 
-  it('opens a school with its invited director, who signs in and sees the modules', async () => {
-    const created = await openFromAtlas('ATLASONE', 'head@atlasone.example.org');
-    expect(created.status).toBe(201);
-    expect(created.body).toMatchObject({
-      code: 'ATLASONE',
-      status: 'ACTIVE',
-      registeredVia: 'ATLAS',
-      currencyCode: 'GNF',
-      timezone: 'Africa/Conakry',
-      messageCredit: { balance: 0 },
+  it('opens no school: a school opens itself through /register', async () => {
+    const refused = await call('POST', '/atlas/schools', {
+      token: operator,
+      body: { code: 'ATLASONE', name: 'School ATLASONE', countryCode: 'GN' },
     });
-    expect(created.body.enabledModules).toContain('CANTEEN');
-    expect((created.body.usage as { accounts: number }).accounts).toBe(1);
-
-    const taken = await openFromAtlas('ATLASONE', 'other@atlasone.example.org');
-    expect(taken.status).toBe(409);
-    expect(taken.body.code).toBe('SCHOOL_CODE_TAKEN');
-
-    const token = await directorToken('head@atlasone.example.org');
-    const me = await call('GET', '/me', { token });
-    expect(me.status).toBe(200);
-    expect((me.body.school as { enabledModules: string[] }).enabledModules).toContain('CANTEEN');
-
-    const audit = await withPublic((db) =>
-      db.query<{ actor_kind: string }>(
-        `SELECT actor_kind FROM platform_audit_logs WHERE school_id = $1 AND action = 'CREATE'`,
-        [created.body.schoolId],
-      ),
-    );
-    expect(audit.rows[0]?.actor_kind).toBe('PLATFORM_USER');
+    expect(refused.status).toBe(404);
+    expect(
+      (await call('GET', '/atlas/schools?search=ATLASONE', { token: operator })).body.schools,
+    ).toEqual([]);
   });
 
   it('switches a module off and on; a core module stays on; an unknown one is refused', async () => {
-    const created = await openFromAtlas('ATLASMOD', 'head@atlasmod.example.org');
-    const schoolId = created.body.schoolId as string;
+    const schoolId = await registerSchool('ATLASMOD', 'head@atlasmod.example.org');
     const modules = (await call('GET', '/atlas/modules', { token: operator })).body.items as {
       code: string;
       isCore: boolean;
@@ -215,9 +178,8 @@ describe('Atlas console (TP-15)', () => {
 
   it('suspends a school with a reason: sessions and sign-in refused, then reopened', async () => {
     const email = 'head@atlassus.example.org';
-    const created = await openFromAtlas('ATLASSUS', email);
-    const schoolId = created.body.schoolId as string;
-    const token = await directorToken(email);
+    const schoolId = await registerSchool('ATLASSUS', email);
+    const token = await sessionOf(email);
 
     const noReason = await call('PATCH', `/atlas/schools/${schoolId}`, {
       token: operator,
@@ -354,24 +316,9 @@ describe('Self-registration (TP-16)', () => {
     expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
   });
 
-  it('is closed when the flag is off, and announces it', async () => {
-    const config = env() as { SELF_REGISTRATION_ENABLED: boolean };
-    config.SELF_REGISTRATION_ENABLED = false;
-    try {
-      const reply = await call('POST', '/auth/register', {
-        body: registration('REGOFF', 'head@regoff.example.org'),
-      });
-      expect(reply.status).toBe(403);
-      expect(reply.body.code).toBe('REGISTRATION_CLOSED');
-      expect((await call('GET', '/auth/register/code-available?code=REGOFF')).status).toBe(403);
-      const info = await call('GET', '/app-info');
-      expect(info.body.selfRegistration).toMatchObject({ enabled: false });
-    } finally {
-      config.SELF_REGISTRATION_ENABLED = true;
-    }
+  it('is always open, with no switch, to every country of the catalogue', async () => {
     const info = await call('GET', '/app-info');
     expect(info.body.selfRegistration).toEqual({
-      enabled: true,
       countries: ['GN', 'BJ', 'BF', 'CI', 'ML', 'NE', 'SN', 'TG'].map((code) => ({
         code,
         currencyCode: code === 'GN' ? 'GNF' : 'XOF',
@@ -390,7 +337,7 @@ describe('Atlas dashboard (TP-17)', () => {
       registeredVia: string;
     }[];
     expect(schools.map((item) => item.code)).toEqual(
-      expect.arrayContaining(['ATLASONE', 'ATLASMOD', 'ATLASSUS', 'REGONE', 'REGMAIL']),
+      expect.arrayContaining(['ATLASMOD', 'ATLASSUS', 'REGONE', 'REGMAIL']),
     );
     expect(schools.find((item) => item.code === 'REGONE')?.lastActivityAt).not.toBeNull();
     expect(schools.find((item) => item.code === 'REGMAIL')?.lastActivityAt).toBeNull();
@@ -418,7 +365,7 @@ describe('Atlas dashboard (TP-17)', () => {
   });
 
   it('shows the message credit and the storage of a school', async () => {
-    const list = await call('GET', '/atlas/schools?search=ATLASONE', { token: operator });
+    const list = await call('GET', '/atlas/schools?search=ATLASMOD', { token: operator });
     const schoolId = (list.body.schools as { schoolId: string }[])[0]?.schoolId ?? '';
     await withPublic((db) =>
       db.query(
