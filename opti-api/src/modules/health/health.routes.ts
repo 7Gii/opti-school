@@ -5,7 +5,7 @@ import { env } from '../../config/env.js';
 import { emulationFor } from '../../config/emulation.js';
 import { isValidSchoolCode, tenantSchemaFor } from '../../db/schema-names.js';
 import { withPublic, withTenant } from '../../db/tenant.js';
-import { openCountries } from '../registration/countries.js';
+import { knownCountries } from '../../common/countries.js';
 import { findSchoolByCode } from '../schools/school.repository.js';
 
 export const healthRouter = Router();
@@ -47,7 +47,7 @@ healthRouter.get('/api/v1/app-info', (_req, res) => {
     selfRegistration: {
       enabled: config.SELF_REGISTRATION_ENABLED,
       // The form shows the currency a school inherits from its country before it is opened.
-      countries: openCountries().map(({ code, currencyCode }) => ({ code, currencyCode })),
+      countries: knownCountries().map(({ code, currencyCode }) => ({ code, currencyCode })),
     },
   });
 });

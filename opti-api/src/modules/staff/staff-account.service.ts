@@ -57,11 +57,12 @@ async function ensureSheet(
   account: AccountIdentity,
   details: SheetDetails | undefined,
   correlationId: string,
+  callingCode: string | null,
 ): Promise<void> {
   const own = await db.query('SELECT 1 FROM staff_members WHERE user_id = $1', [account.userId]);
   if (own.rowCount) return;
   const rawPhone = account.phone ?? details?.phone ?? null;
-  const phone = rawPhone ? normalizePhone(rawPhone) : null;
+  const phone = rawPhone ? normalizePhone(rawPhone, callingCode) : null;
   if (rawPhone && !phone) throw new AppError('VALIDATION_FAILED', 400, 'Invalid phone number');
   if (phone) {
     const open = await db.query<{ staff_member_id: string; user_id: string | null }>(
@@ -116,6 +117,7 @@ async function ensureSheet(
     },
     account.userId,
     correlationId,
+    callingCode,
   );
 }
 
@@ -141,7 +143,14 @@ export async function inviteUserWithSheet(
         status: 'INVITED',
         correlationId,
       });
-      await ensureSheet(db, actor, { ...created, roles: input.roles }, input.sheet, correlationId);
+      await ensureSheet(
+        db,
+        actor,
+        { ...created, roles: input.roles },
+        input.sheet,
+        correlationId,
+        school.callingCode,
+      );
       return created;
     });
   } catch (error) {
@@ -164,7 +173,7 @@ export async function changeRolesWithSheet(
   try {
     return await withTenant(school, async (db) => {
       const account = await changeRolesIn(db, actor, userId, roles, correlationId);
-      await ensureSheet(db, actor, account, sheet, correlationId);
+      await ensureSheet(db, actor, account, sheet, correlationId, school.callingCode);
       const [item] = await listUsers(db, userId);
       return item ?? account;
     });

@@ -117,6 +117,7 @@ export function LoginPage() {
             <>
               <TextField
                 label={t('login.identifier')}
+                help={t('login.identifierHelp')}
                 value={identifier}
                 onChange={(event) => setIdentifier(event.target.value)}
                 autoComplete="username"

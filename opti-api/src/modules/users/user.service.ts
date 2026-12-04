@@ -55,8 +55,8 @@ export async function insertAccount(
   input: NewUser,
   options: NewUserOptions,
 ): Promise<SchoolUser> {
-  const phone = input.phone ? normalizeIdentifier(input.phone) : null;
-  const email = input.email ? normalizeIdentifier(input.email) : null;
+  const phone = input.phone ? normalizeIdentifier(input.phone, school.callingCode) : null;
+  const email = input.email ? normalizeIdentifier(input.email, null) : null;
   if ((input.phone && phone?.kind !== 'PHONE') || (input.email && email?.kind !== 'EMAIL'))
     throw new AppError('VALIDATION_FAILED', 400, 'Invalid phone or e-mail');
   if (!phone && !email)

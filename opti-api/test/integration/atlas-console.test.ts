@@ -325,7 +325,8 @@ describe('Self-registration (TP-16)', () => {
     expect(taken.status).toBe(409);
     expect(taken.body.code).toBe('SCHOOL_CODE_TAKEN');
     const closed = await call('POST', '/auth/register', {
-      body: { ...registration('REGCLOSED', 'head@regclosed.example.org'), countryCode: 'TG' },
+      // Every country of the catalogue is open (04/12/2026): only one outside it is refused.
+      body: { ...registration('REGCLOSED', 'head@regclosed.example.org'), countryCode: 'FR' },
     });
     expect(closed.body.code).toBe('COUNTRY_NOT_OPEN');
     const weak = await call('POST', '/auth/register', {
@@ -371,10 +372,10 @@ describe('Self-registration (TP-16)', () => {
     const info = await call('GET', '/app-info');
     expect(info.body.selfRegistration).toEqual({
       enabled: true,
-      countries: [
-        { code: 'GN', currencyCode: 'GNF' },
-        { code: 'SN', currencyCode: 'XOF' },
-      ],
+      countries: ['GN', 'BJ', 'BF', 'CI', 'ML', 'NE', 'SN', 'TG'].map((code) => ({
+        code,
+        currencyCode: code === 'GN' ? 'GNF' : 'XOF',
+      })),
     });
   });
 });

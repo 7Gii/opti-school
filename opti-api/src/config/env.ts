@@ -47,22 +47,13 @@ const envSchema = z
     CLAMAV_HOST: optionalString,
     CLAMAV_PORT: z.coerce.number().int().positive().default(3310),
 
-    // Calling code given to a phone number typed without its international prefix (Guinea).
-    DEFAULT_CALLING_CODE: z
-      .string()
-      .regex(/^[1-9][0-9]{0,2}$/)
-      .default('224'),
-
-    // Public page /register (US-55): closed unless switched on.
+    // Public page /register (US-55): closed unless switched on. The calling code of a phone
+    // number and the countries open to registration come from the country catalogue
+    // (common/countries.ts), never from a default of the host (decision of 04/12/2026).
     SELF_REGISTRATION_ENABLED: z
       .enum(['true', 'false'])
       .default('false')
       .transform((value) => value === 'true'),
-    // Countries a school may register from, ISO 3166-1 alpha-2, comma separated.
-    OPEN_COUNTRIES: z
-      .string()
-      .regex(/^[A-Z]{2}(,[A-Z]{2})*$/)
-      .default('GN'),
 
     DEFAULT_THEME: z.string().min(1).default('encre'),
   })

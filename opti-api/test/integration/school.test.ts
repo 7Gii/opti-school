@@ -97,7 +97,13 @@ beforeAll(async () => {
   server = createApp().listen(0);
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const created = await provisionSchool(
-    { code: 'BRAND', name: 'School Brand', registeredVia: 'ATLAS', enabledModules: [] },
+    {
+      code: 'BRAND',
+      name: 'School Brand',
+      countryCode: 'GN',
+      registeredVia: 'ATLAS',
+      enabledModules: [],
+    },
     system,
   );
   const context = await loadSchool(created.schoolId);

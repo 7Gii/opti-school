@@ -1,7 +1,5 @@
 import { createHash } from 'node:crypto';
 
-import { env } from '../../config/env.js';
-
 export interface Identifier {
   kind: 'EMAIL' | 'PHONE';
   /** Lower case e-mail, or phone in E.164. */
@@ -10,29 +8,45 @@ export interface Identifier {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const E164 = /^\+[1-9][0-9]{6,14}$/;
+const NATIONAL_NUMBER = /^[0-9]{6,15}$/;
+
+const phoneDigits = (text: string): string => text.replace(/[\s().-]/g, '');
 
 /**
- * Reads what a person types to sign in: an e-mail, or a phone number with or without its
- * international prefix (the default calling code is then assumed). Null when it is neither.
+ * Reads what a person types: an e-mail, or a phone number. A number typed without its
+ * international prefix takes callingCode, the one of the country of the school. Where no school
+ * is known yet (sign-in, forgotten password) callingCode is null and such a number is refused:
+ * there is no default country (decision of 04/12/2026). Null when it is neither.
  */
-export function normalizeIdentifier(raw: string): Identifier | null {
+export function normalizeIdentifier(raw: string, callingCode: string | null): Identifier | null {
   const text = raw.trim();
   if (text.includes('@')) {
     return EMAIL.test(text) && text.length <= 254
       ? { kind: 'EMAIL', value: text.toLowerCase() }
       : null;
   }
-  let digits = text.replace(/[\s().-]/g, '');
+  let digits = phoneDigits(text);
   if (digits.startsWith('00')) digits = `+${digits.slice(2)}`;
-  if (!digits.startsWith('+'))
-    digits = `+${env().DEFAULT_CALLING_CODE}${digits.replace(/^0+/, '')}`;
+  if (!digits.startsWith('+')) {
+    if (!callingCode) return null;
+    digits = `+${callingCode}${digits.replace(/^0+/, '')}`;
+  }
   return E164.test(digits) ? { kind: 'PHONE', value: digits } : null;
 }
 
 /** Phone number in E.164 from what a person types, null when it is not a phone number. */
-export function normalizePhone(raw: string): string | null {
+export function normalizePhone(raw: string, callingCode: string | null): string | null {
   if (raw.includes('@')) return null;
-  return normalizeIdentifier(raw)?.value ?? null;
+  return normalizeIdentifier(raw, callingCode)?.value ?? null;
+}
+
+/**
+ * Whether the text is a phone number typed without its international prefix, so that a screen
+ * where no school is known yet can ask for it instead of answering as for a wrong password.
+ */
+export function lacksCallingCode(raw: string): boolean {
+  const digits = phoneDigits(raw.trim());
+  return NATIONAL_NUMBER.test(digits) && !digits.startsWith('00');
 }
 
 /**

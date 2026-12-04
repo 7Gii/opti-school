@@ -51,7 +51,7 @@ Même bucket GCS que SST (USR §9), objets sous `opti-school/org/<code>/...` :
    et, sans compte de service attaché à la VM, `MANAGED_GCS_KEY_JSON=<clé en base64>`.
 4. Vérifier avec `dokku run opti-api node dist/db/admin-cli.js storage-check` (Lot 0, étape 0.5).
 5. Messagerie : `dokku config:set opti-api BREVO_SMS_SENDER=... BREVO_WHATSAPP_SENDER=... BREVO_WHATSAPP_TEMPLATE_IDS=PAYMENT_REMINDER=12,...`, puis saisir les tarifs dans Atlas (Tarifs). `API_PUBLIC_URL` doit être l'adresse publique de l'API : Brevo y rappelle le statut des SMS.
-6. Inscription libre : fermée par défaut. `dokku config:set opti-api SELF_REGISTRATION_ENABLED=true OPEN_COUNTRIES=GN` l'ouvre (à faire une fois le captcha branché).
+6. Inscription libre : fermée par défaut. `dokku config:set opti-api SELF_REGISTRATION_ENABLED=true` l'ouvre à tous les pays du catalogue (`opti-api/src/common/countries.ts`), à faire une fois le captcha branché. Il n'y a ni pays ni indicatif par défaut : chaque école a le sien.
 
 ## 6. Antivirus (production)
 
@@ -65,8 +65,8 @@ dokku network:set opti-api attach-post-create opti-internal
 dokku config:set opti-api CLAMAV_HOST=opti-clamav.web CLAMAV_PORT=3310
 ```
 
-## 7. Déploiement continu
+## 7. Pas de déploiement par la CI
 
-Le job `deploy` de `.github/workflows/ci.yml` pousse `main` vers `opti-api` puis `opti-web`
-quand tous les contrôles passent. Variables GitHub : `DOKKU_HOST`, `API_URL` ; secrets
-`DOKKU_SSH_PRIVATE_KEY`, `DOKKU_KNOWN_HOSTS`. Environnement GitHub `staging`.
+La CI (`.github/workflows/ci.yml`) ne fait que les contrôles. Le déploiement en préproduction et
+en production est lancé à la main par Gii, selon le §3 (décision du 03/12/2026). `/health`
+renvoie le commit déployé (`GIT_REV`, posé par Dokku).

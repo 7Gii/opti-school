@@ -72,11 +72,16 @@ const lastMail = (template: string): Mail => {
 };
 const tokenIn = (mail: Mail): string => /token=([\w-]+)/.exec(mail.text)?.[1] ?? '';
 
-async function open(schoolCode: string, modules: string[]): Promise<SchoolContext> {
+async function open(
+  schoolCode: string,
+  modules: string[],
+  countryCode = 'GN',
+): Promise<SchoolContext> {
   const school = await provisionSchool(
     {
       code: schoolCode,
       name: `School ${schoolCode}`,
+      countryCode,
       registeredVia: 'ATLAS',
       enabledModules: modules,
     },
@@ -230,10 +235,38 @@ describe('school sign-in (TP-09)', () => {
   });
 });
 
+describe('a phone number at sign-in carries its international prefix', () => {
+  it('asks for the prefix instead of assuming a country', async () => {
+    // No school is known yet, so no country: the number must be typed in full (04/12/2026).
+    const login = await call('POST', '/auth/login', {
+      body: { identifier: '620 00 00 42', password: PASSWORD },
+    });
+    expect(login.status).toBe(400);
+    expect(login.body.code).toBe('PHONE_PREFIX_REQUIRED');
+    const reset = await call('POST', '/auth/forgot-password', {
+      body: { identifier: '620 00 00 42' },
+    });
+    expect(reset.status).toBe(400);
+    expect(reset.body.code).toBe('PHONE_PREFIX_REQUIRED');
+  });
+
+  it('stores a number typed without prefix under the calling code of the school', async () => {
+    const dakar = await open('DAKAR', [], 'SN');
+    expect(dakar).toMatchObject({ countryCode: 'SN', callingCode: '221' });
+    const userId = await join(dakar, { phone: '77 123 45 67', roles: ['TEACHER'] });
+    const stored = await withTenant(dakar, (db) =>
+      db.query<{ phone_e164: string }>('SELECT phone_e164 FROM users WHERE user_id = $1', [userId]),
+    );
+    expect(stored.rows).toEqual([{ phone_e164: '+221771234567' }]);
+    const signedIn = await signIn('+221 77 123 45 67');
+    expect(signedIn.body.accessToken).toBeTypeOf('string');
+  });
+});
+
 describe('one account, two schools (TP-10)', () => {
   it('asks which school, then shows the data of that school only', async () => {
     const step = await call('POST', '/auth/login', {
-      body: { identifier: '620 00 00 42', password: PASSWORD },
+      body: { identifier: '+224 620 00 00 42', password: PASSWORD },
     });
     expect(step.body.next).toBe('CHOOSE_SCHOOL');
     expect((step.body.schools as { code: string }[]).map((school) => school.code)).toEqual([

@@ -44,7 +44,7 @@ describe('LoginPage', () => {
       '/me': () => jsonReply(200, TEACHER),
     });
     render(<App />);
-    fill('620 00 00 01');
+    fill('+224 620 00 00 01');
 
     expect(await screen.findByText('Bonjour Binta')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Élèves' })).toBeInTheDocument();
@@ -90,6 +90,21 @@ describe('LoginPage', () => {
     fill('awa@example.org');
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Identifiant ou mot de passe incorrect.',
+    );
+  });
+
+  it('asks for the calling code of a phone number typed without it', async () => {
+    mockApi({
+      '/auth/test-accounts': () => jsonReply(200, { items: [] }),
+      '/auth/login': () => jsonReply(400, { code: 'PHONE_PREFIX_REQUIRED' }),
+    });
+    render(<App />);
+    expect(screen.getByLabelText('Téléphone ou e-mail')).toHaveAccessibleDescription(
+      "Le téléphone avec l'indicatif du pays (+224 620 00 00 00), ou l'e-mail.",
+    );
+    fill('620 00 00 01');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Tapez le numéro avec l'indicatif du pays, par exemple +224 620 00 00 00.",
     );
   });
 });

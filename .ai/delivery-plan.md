@@ -33,7 +33,7 @@ CI.
 | Étape | Contenu | Stories | Recette | État |
 |---|---|---|---|---|
 | 0.1 | Squelette : règles adaptées de SST, `opti-api` (config, émulations, `withPublic` / `withTenant`, migrations `public/0001` et `tenant/0001`, provisionnement, audit append-only, `/health`, `/health/tenant`, `/app-info`, `/themes`), `opti-web` (coquille, 10 thèmes clair/sombre, page Apparence, i18n FR/EN), Docker Compose, CI, Dokku | US-45 (partie web) | TP-01 à TP-05 | Fait 29/11/2026 |
-| 0.2 | Dépôt GitHub, CI verte, hôte Dokku de préproduction (VM GCP), `setup.sh`, déploiement continu, seed DEMO | - | TP-06 | Reportée : le dépôt se fera après (Gii, 29/11/2026) |
+| 0.2 | Dépôt GitHub, CI verte, hôte Dokku de préproduction (VM GCP), `setup.sh`, déploiement lancé par Gii (la CI ne déploie pas), seed DEMO | - | TP-06 | Reportée : le dépôt se fera après (Gii, 29/11/2026) |
 | 0.3 | Comptes Atlas : `admin-cli create-platform-user`, connexion Atlas (`/atlas/login`), second facteur e-mail, sessions JWT + refresh Redis, limiteur | US-56 (connexion) | TP-07, TP-08 | Fait 29/11/2026 |
 | 0.4 | Comptes d'école : invitation, connexion téléphone ou e-mail, choix de l'école, mot de passe oublié, `GET/PATCH /me` (thème et mode sur le compte), rôles de base, registre des permissions, `authorize`, mandats (socle), `resolveTenant`, `requireModule`, menu construit depuis les permissions | US-01, US-37 (socle), US-45 | TP-09 à TP-12 | Fait 29/11/2026 |
 | 0.5 | Fichiers : pilotes `local` et `gcs` (bucket de SST, préfixe `opti-school/`), table `attachments`, contrôle du type réel, ClamAV, liens signés, `storage-check`, consommation par école | US-47, US-48 | TP-13, TP-14 | Fait 29/11/2026 (pilote `gcs` écrit, à essayer sur le bucket réel avec `storage-check`) |
@@ -161,4 +161,4 @@ Réalisation : `GET /years/:yearId/class-copy` (aperçu) et `POST /years/:yearId
 | Second facteur des comptes d'école (hypothèse : directeur et comptable) | 0.4 | Gii |
 | Tarifs des SMS et des WhatsApp par pays, expéditeurs Brevo (SMS, WhatsApp) et modèles WhatsApp à faire approuver | 0.7 | Gii |
 | Captcha de `/register` : fournisseur à choisir (hCaptcha, Turnstile...) ; en attendant, limiteur et drapeau seulement | 0.6 | Gii |
-| Pays ouverts à l'inscription libre (`OPEN_COUNTRIES`, hypothèse : `GN` seule) | 0.6 | Gii |
+| Pays ouverts à l'inscription libre : tranché le 04/12/2026, tous les pays du catalogue, `OPEN_COUNTRIES` retirée | 0.6 | Gii |

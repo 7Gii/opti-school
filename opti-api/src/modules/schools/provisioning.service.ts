@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { type AuditEntry, recordPlatform, record } from '../../common/audit/audit.js';
+import { findCountry } from '../../common/countries.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { migrateTenant } from '../../db/migrate.js';
 import { SCHOOL_CODE_PATTERN, tenantSchemaFor } from '../../db/schema-names.js';
@@ -9,15 +10,8 @@ import { withPublic, withTenant } from '../../db/tenant.js';
 export const provisionSchoolInput = z.object({
   code: z.string().regex(SCHOOL_CODE_PATTERN),
   name: z.string().trim().min(2).max(200),
-  countryCode: z
-    .string()
-    .regex(/^[A-Z]{2}$/)
-    .default('GN'),
-  timezone: z.string().min(3).max(64).default('Africa/Conakry'),
-  currencyCode: z
-    .string()
-    .regex(/^[A-Z]{3}$/)
-    .default('GNF'),
+  // No default country (decision of 04/12/2026): the time zone and the currency follow it.
+  countryCode: z.string().regex(/^[A-Z]{2}$/),
   defaultTheme: z
     .string()
     .regex(/^[a-z]{3,30}$/)
@@ -61,6 +55,8 @@ export async function provisionSchool(
   actor: ProvisioningActor,
 ): Promise<ProvisionedSchool> {
   const input = provisionSchoolInput.parse(raw);
+  const country = findCountry(input.countryCode);
+  if (!country) throw new AppError('COUNTRY_UNKNOWN', 400, 'Unknown country');
   const schema = tenantSchemaFor(input.code);
 
   const created = await withPublic(async (db) => {
@@ -91,9 +87,9 @@ export async function provisionSchool(
         [
           input.code,
           input.name,
-          input.countryCode,
-          input.timezone,
-          input.currencyCode,
+          country.code,
+          country.timezone,
+          country.currencyCode,
           input.defaultTheme,
           [...known],
           input.registeredVia,

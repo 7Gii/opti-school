@@ -30,7 +30,7 @@ Reprises de SST (`database-conventions`), sans zone clinique :
 | Table | Classe | Colonnes clés | Notes |
 |---|---|---|---|
 | `schema_migrations` | technique | `version` | créée par le migrateur |
-| `schools` | D1 | `school_id`, `code` (unique, `^[A-Z][A-Z0-9_]{2,19}$`), `name`, `status` (`PROVISIONING`, `ACTIVE`, `SUSPENDED`, `ARCHIVED`), `country_code`, `timezone`, `locale`, `currency_code`, `default_theme`, `enabled_modules[]`, `registered_via` (`ATLAS`, `SELF_REGISTRATION`, `SEED`) | un tenant par ligne |
+| `schools` | D1 | `school_id`, `code` (unique, `^[A-Z][A-Z0-9_]{2,19}$`), `name`, `status` (`PROVISIONING`, `ACTIVE`, `SUSPENDED`, `ARCHIVED`), `country_code`, `timezone`, `locale`, `currency_code`, `default_theme`, `enabled_modules[]`, `registered_via` (`ATLAS`, `SELF_REGISTRATION`, `SEED`) | un tenant par ligne ; `country_code`, `timezone` et `currency_code` sans valeur par défaut (`public/0005`) : le fuseau et la devise suivent le pays |
 | `platform_users` | D2 | `platform_user_id`, `email` (unique sans casse), `first_name`, `last_name`, `password_hash`, `status`, `last_login_at` (`public/0002`) | comptes Atlas |
 | `platform_audit_logs` | technique | `action`, `outcome`, `entity`, `entity_id`, `school_id`, `actor_id`, `actor_kind`, `data_class`, `description`, `reason`, `before_state`, `after_state`, `correlation_id` | append-only |
 | `themes` | D0 | `theme_code`, `name_fr`, `name_en`, `hue`, `sort_order` | 10 lignes |

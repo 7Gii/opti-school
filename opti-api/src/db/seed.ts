@@ -26,6 +26,8 @@ try {
       {
         code: 'DEMO',
         name: 'École de démonstration',
+        // The DEMO school stands for G.S IBRASY, the school this product was first written for.
+        countryCode: 'GN',
         registeredVia: 'SEED',
         enabledModules: [
           'ACADEMICS',

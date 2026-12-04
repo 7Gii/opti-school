@@ -78,6 +78,7 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 **US-01 (M) Connexion.** En tant que membre du personnel, je me connecte avec mon téléphone et mon mot de passe pour accéder à mon espace.
 
 - Le téléphone est unique par école ; un doublon est refusé à la création.
+- Aucun pays par défaut (décision du 04/12/2026) : un numéro saisi sans indicatif dans l'école prend celui du pays de l'école ; à la connexion et au mot de passe oublié, le numéro se tape avec son indicatif (+224...).
 - À la création du compte, un email contient un lien à usage unique pour définir le mot de passe (expiration **(hypothèse : 48 h)**).
 - Le menu n'affiche que les modules permis par mon rôle et mes mandats.
 
@@ -270,7 +271,7 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 
 **US-55 (M) Inscription libre d'une école.** En tant que responsable d'école, j'ouvre moi-même l'espace de mon école depuis la page publique `/register`, sur le modèle de la page get-started de shoplite.
 
-- Un seul formulaire : nom de l'école, code (3 à 20 caractères, disponibilité vérifiée en direct), pays (liste avec recherche, pays ouverts seulement), email du responsable, mot de passe et confirmation, captcha.
+- Un seul formulaire : nom de l'école, code (3 à 20 caractères, disponibilité vérifiée en direct), pays (liste avec recherche, tous les pays du catalogue : décision du 04/12/2026), email du responsable, mot de passe et confirmation, captcha.
 - L'envoi est idempotent (un double clic ne crée pas deux écoles) et limité (5 essais par 15 min par IP et par email).
 - La validation lance le même provisionnement que US-43 avec l'origine `SELF_REGISTRATION` ; l'écran de succès indique si l'email de bienvenue est parti et mène à la connexion.
 - Ouverte ou fermée par le drapeau `SELF_REGISTRATION_ENABLED` (annoncé par `GET /app-info`) ; toute école inscrite apparaît aussitôt dans Atlas (US-56).

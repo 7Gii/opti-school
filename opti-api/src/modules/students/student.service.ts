@@ -189,7 +189,7 @@ export async function findGuardianByPhone(
   school: SchoolContext,
   rawPhone: string,
 ): Promise<KnownGuardian | null> {
-  const phone = normalizePhone(rawPhone);
+  const phone = normalizePhone(rawPhone, school.callingCode);
   if (!phone) return null;
   return withTenant(school, async (db) => {
     const found = await db.query<{
@@ -300,6 +300,7 @@ async function resolveGuardian(
   db: Db,
   actor: Actor,
   input: GuardianInput,
+  callingCode: string | null,
 ): Promise<{ guardianId: string; created: boolean }> {
   if ('guardianId' in input) {
     const known = await db.query(
@@ -309,7 +310,7 @@ async function resolveGuardian(
     if (!known.rowCount) throw new AppError('GUARDIAN_UNKNOWN', 400, 'Unknown guardian');
     return { guardianId: input.guardianId, created: false };
   }
-  const phone = normalizePhone(input.phone);
+  const phone = normalizePhone(input.phone, callingCode);
   if (!phone) throw new AppError('GUARDIAN_PHONE_INVALID', 400, 'Invalid phone number');
   // ON CONFLICT settles two enrollments that bring the same new phone number at once.
   const created = await db.query<{ guardian_id: string }>(
@@ -443,7 +444,7 @@ export async function registerStudent(
       input.registrationNumber,
       schoolClass.starts_on,
     );
-    const guardian = await resolveGuardian(db, actor, input.guardian);
+    const guardian = await resolveGuardian(db, actor, input.guardian, school.callingCode);
     const studentId = await insertStudent(
       db,
       actor,
@@ -503,6 +504,7 @@ async function changeGuardian(
   actor: Actor,
   studentId: string,
   change: NonNullable<StudentChange['guardian']>,
+  callingCode: string | null,
 ): Promise<string[]> {
   const link = await db.query<{ student_guardian_id: string; guardian_id: string }>(
     `SELECT sg.student_guardian_id, sg.guardian_id FROM student_guardians sg
@@ -514,7 +516,7 @@ async function changeGuardian(
   const changed: string[] = [];
   let phone: string | null = null;
   if (change.phone !== undefined) {
-    phone = normalizePhone(change.phone);
+    phone = normalizePhone(change.phone, callingCode);
     if (!phone) throw new AppError('GUARDIAN_PHONE_INVALID', 400, 'Invalid phone number');
     const other = await db.query(
       'SELECT 1 FROM guardians WHERE phone_e164 = $1 AND guardian_id <> $2',
@@ -637,7 +639,9 @@ export async function updateStudent(
         values,
       );
     if (change.guardian)
-      changed.push(...(await changeGuardian(db, actor, studentId, change.guardian)));
+      changed.push(
+        ...(await changeGuardian(db, actor, studentId, change.guardian, school.callingCode)),
+      );
     const enrollment = change.enrollment
       ? await changeEnrollment(db, actor, studentId, change.enrollment)
       : null;

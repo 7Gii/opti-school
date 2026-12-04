@@ -6,7 +6,7 @@ import { AppError } from '../../common/errors/app-error.js';
 import { logger } from '../../common/logger.js';
 import { sendMail } from '../../common/mail/mailer.js';
 import { type Db, withPublic, withTenant } from '../../db/tenant.js';
-import { knownCountries } from '../registration/countries.js';
+import { knownCountries } from '../../common/countries.js';
 import { type Channel, CHANNELS } from './units.js';
 
 /**

@@ -128,6 +128,10 @@ Booléens préfixés par `is_` ou `has_`. Instants en `TIMESTAMPTZ` suffixés `_
   128 caractères, haché en argon2id (`node:crypto`). Même réponse `INVALID_CREDENTIALS` pour un
   identifiant inconnu ou un mauvais mot de passe. Un compte dans plusieurs écoles choisit son
   école après la connexion (`/auth/choose-school`).
+- Aucun pays par défaut (décision du 04/12/2026) : chaque école a son pays, dont découlent son
+  fuseau, sa devise et l'indicatif donné à un numéro saisi sans préfixe dans l'école. À la
+  connexion et au mot de passe oublié, l'école n'est pas encore connue : le numéro porte son
+  indicatif, sinon `PHONE_PREFIX_REQUIRED`.
 - Personne ne choisit le mot de passe d'un autre : invitation par lien à usage unique (3 jours),
   mot de passe oublié par lien d'1 h, sans dire si l'identifiant existe. Chaque acte est audité.
 - Second facteur (**hypothèse à confirmer**) : code à 6 chiffres par e-mail, exigé pour les
@@ -155,7 +159,8 @@ Booléens préfixés par `is_` ou `has_`. Instants en `TIMESTAMPTZ` suffixés `_
 ## 7. Déploiement : Dokku (obligatoire)
 
 - Toute mise en préproduction ou production passe par Dokku sur une VM Compute Engine (GCP
-  uniquement). Pas de déploiement manuel, pas d'autre orchestrateur.
+  uniquement), pas d'autre orchestrateur. Le déploiement est lancé à la main par Gii
+  (`deploy/dokku/README.md` §3) ; la CI ne déploie jamais (décision du 03/12/2026).
 - Une app Dokku par application : `opti-api`, `opti-web`, construites par leur `Dockerfile`
   (`builder:set <app> build-dir <dossier>`), plus `opti-clamav` en production. Le préfixe
   `opti-` est obligatoire : l'hôte peut être partagé avec SST.
@@ -171,7 +176,7 @@ Booléens préfixés par `is_` ou `has_`. Instants en `TIMESTAMPTZ` suffixés `_
 - Production : bucket, `BREVO_API_KEY`, antivirus et secrets exigés ; l'API refuse de démarrer
   s'il en manque un.
 - CI : audit des dépendances, types, lint, tests, contraste des thèmes, clés i18n, scan des
-  secrets, typographie. Déploiement continu vers la préproduction après une CI verte sur `main`.
+  secrets, typographie. Aucun job de déploiement.
 
 ## 8. Git
 

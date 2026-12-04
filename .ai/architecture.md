@@ -71,7 +71,7 @@ Comptes d'école (étape 0.4) :
 
 | Fichier | Rôle |
 |---|---|
-| `common/auth/identifier.ts` | téléphone (E.164, indicatif par défaut `DEFAULT_CALLING_CODE`) ou e-mail ; haché pour `public.login_directory` |
+| `common/auth/identifier.ts` | téléphone (E.164) ou e-mail ; haché pour `public.login_directory`. Un numéro saisi sans indicatif prend celui du pays de l'école (`SchoolContext.callingCode`) ; à la connexion et au mot de passe oublié, où l'école n'est pas connue, il est refusé (`PHONE_PREFIX_REQUIRED`) : aucun pays par défaut |
 | `common/auth/permissions.ts` | registre unique : permissions (module, classe, périmètres), matrice des 5 rôles, permissions prêtées par un mandat |
 | `common/auth/authorize.ts` | `decide` et `authorize` : refus par défaut, module actif de l'école exigé |
 | `common/auth/school-context.ts` | école de la session lue dans `public.schools`, cache Redis 60 s |
@@ -133,10 +133,12 @@ e-mail). Même provisionnement qu'Atlas avec l'origine `SELF_REGISTRATION` ; le 
 actif avec le mot de passe choisi ; la réponse dit si l'e-mail de bienvenue est parti. En-tête
 `Idempotency-Key` : la réponse est gardée 24 h dans Redis et rejouée, un envoi encore en cours
 répond `REQUEST_IN_PROGRESS`. Fermée (`REGISTRATION_CLOSED`) sans
-`SELF_REGISTRATION_ENABLED=true` ; pays limités à `OPEN_COUNTRIES` ; `GET /app-info` annonce
-les deux (`selfRegistration.countries` : `{ code, currencyCode }` par pays ouvert, pour montrer la
-devise avant la création). `registration/countries.ts` donne à l'école le fuseau et la devise de
-son pays : la devise ne se saisit jamais.
+`SELF_REGISTRATION_ENABLED=true` ; tous les pays du catalogue sont ouverts, un autre est refusé
+(`COUNTRY_NOT_OPEN`) ; `GET /app-info` annonce les deux (`selfRegistration.countries` :
+`{ code, currencyCode }` par pays, pour montrer la devise avant la création). Le catalogue
+`common/countries.ts` donne à l'école le fuseau, la devise et l'indicatif de son pays : le pays est
+obligatoire à la création (`provisionSchool`, `COUNTRY_UNKNOWN` hors catalogue), il n'y a pas de
+pays par défaut, et ni la devise ni le fuseau ne se saisissent (décision du 04/12/2026).
 Captcha : non branché, fournisseur à choisir.
 
 En local, `npm run dev`, `migrate`, `seed` et `admin` lisent `opti-api/.env`
@@ -412,17 +414,22 @@ flottant. Web : `features/fees`, `features/payments` (`/payments`, `/payments/re
 | Variable | Défaut local | Rôle |
 |---|---|---|
 | `APP_STAGE` | `development` | émulations |
+| `NODE_ENV` | `development` | `production` sur Dokku |
 | `PORT` | 3320 | port de l'API (3000 dans l'image) |
-| `DATABASE_URL` | `postgres://postgres:supersecret@localhost:5570/opti` | base |
-| `REDIS_URL` | `redis://localhost:6510` | sessions, limiteur |
+| `LOG_LEVEL` | `info` | niveau des journaux pino |
+| `DATABASE_URL`, `DATABASE_POOL_MAX` | `postgres://postgres:supersecret@localhost:5570/opti`, 10 | base (URL posée par `postgres:link`) |
+| `REDIS_URL` | `redis://localhost:6510` | sessions, limiteur (posée par `redis:link`) |
 | `CORS_ORIGIN`, `WEB_APP_URL` | `http://localhost:5320` | web |
+| `API_PUBLIC_URL` | `http://localhost:3320` | adresse publique de l'API : liens du pilote `local`, webhook de Brevo |
 | `JWT_SECRET` | aucun | jetons |
 | `STORAGE_DRIVER`, `STORAGE_LOCAL_DIR`, `STORAGE_KEY_PREFIX` | `local`, `./storage`, `opti-school/` | fichiers |
 | `MANAGED_GCS_BUCKET`, `MANAGED_GCS_KEY_JSON`, `STORAGE_URL_TTL_SECONDS`, `FILE_MAX_SIZE_MB` | -, -, 900, 10 | bucket de SST |
 | `BREVO_API_KEY`, `BREVO_FROM`, `BREVO_SMS_SENDER`, `BREVO_WHATSAPP_SENDER`, `BREVO_WHATSAPP_TEMPLATE_IDS` | aucun | messages |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | aucun, 3310 | antivirus |
 | `DEFAULT_THEME` | `encre` | thème de repli |
+| `SELF_REGISTRATION_ENABLED` | `false` | inscription libre `/register` (tous les pays du catalogue) |
 | `APP_VERSION` / `GIT_REV` | `dev` | version renvoyée par `/health` |
+| `VITE_API_URL` (web, au build) | `http://localhost:3320` | adresse de l'API vue par le navigateur |
 
 ## 10. Déploiement
 

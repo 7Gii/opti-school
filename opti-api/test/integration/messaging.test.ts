@@ -143,6 +143,7 @@ beforeAll(async () => {
       code: 'MSGONE',
       name: 'Messaging School',
       enabledModules: ['MESSAGING'],
+      countryCode: 'GN',
       registeredVia: 'ATLAS',
     },
     { actorId: SYSTEM_ACTOR_ID, actorKind: 'SYSTEM' },

@@ -3,6 +3,7 @@ import { assertPasswordPolicy, hashPassword } from '../../common/auth/password.j
 import { consumeAttempt } from '../../common/auth/rate-limiter.js';
 import { loadSchool } from '../../common/auth/school-context.js';
 import { sha256 } from '../../common/auth/sessions.js';
+import { findCountry } from '../../common/countries.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { logger } from '../../common/logger.js';
 import { sendMail } from '../../common/mail/mailer.js';
@@ -14,7 +15,6 @@ import { provisionSchool } from '../schools/provisioning.service.js';
 import { findSchoolByCode } from '../schools/school.repository.js';
 import { setPassword } from '../users/user.repository.js';
 import { createUser } from '../users/user.service.js';
-import { openCountries } from './countries.js';
 
 export interface Registration {
   schoolName: string;
@@ -54,7 +54,8 @@ export async function isCodeAvailable(code: string, ip: string): Promise<boolean
 
 async function open(input: Registration, correlationId: string): Promise<RegistrationResult> {
   const actor = { actorId: SYSTEM_ACTOR_ID, actorKind: 'SYSTEM' as const, correlationId };
-  const country = openCountries().find((item) => item.code === input.countryCode);
+  // Every country of the catalogue is open (decision of 04/12/2026); any other is refused.
+  const country = findCountry(input.countryCode);
   if (!country) throw new AppError('COUNTRY_NOT_OPEN', 400, 'Country not open to registration');
   const passwordHash = await hashPassword(input.password);
   const school = await provisionSchool(
@@ -62,8 +63,6 @@ async function open(input: Registration, correlationId: string): Promise<Registr
       code: input.code,
       name: input.schoolName,
       countryCode: country.code,
-      timezone: country.timezone,
-      currencyCode: country.currencyCode,
       registeredVia: 'SELF_REGISTRATION',
     },
     actor,

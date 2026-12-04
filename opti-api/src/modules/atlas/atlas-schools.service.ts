@@ -4,7 +4,7 @@ import { AppError } from '../../common/errors/app-error.js';
 import { tenantSchemaFor } from '../../db/schema-names.js';
 import { withPublic, withTenant } from '../../db/tenant.js';
 import { storageUsage } from '../files/file.service.js';
-import { findCountry } from '../registration/countries.js';
+import { findCountry } from '../../common/countries.js';
 import { provisionSchool } from '../schools/provisioning.service.js';
 import { createUser, sendInvitation } from '../users/user.service.js';
 
@@ -178,8 +178,6 @@ export async function openSchool(
       code: input.code,
       name: input.name,
       countryCode: country.code,
-      timezone: country.timezone,
-      currencyCode: country.currencyCode,
       enabledModules: input.enabledModules,
       registeredVia: 'ATLAS',
     },

@@ -123,7 +123,7 @@ export async function importStudents(
       const schoolClass = classByName.get(row.className.toLowerCase());
       if (!schoolClass) errors.push({ field: 'className', code: 'CLASS_UNKNOWN' });
       else if (!schoolClass.is_active) errors.push({ field: 'className', code: 'CLASS_INACTIVE' });
-      const phone = normalizePhone(row.guardianPhone);
+      const phone = normalizePhone(row.guardianPhone, school.callingCode);
       if (!phone) errors.push({ field: 'guardianPhone', code: 'GUARDIAN_PHONE_INVALID' });
       let number: string | null = null;
       if (isFree) {

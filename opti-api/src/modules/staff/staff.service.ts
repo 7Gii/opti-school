@@ -134,8 +134,8 @@ function conflict(error: unknown): never {
   throw error;
 }
 
-const phoneOf = (raw: string): string => {
-  const phone = normalizePhone(raw);
+const phoneOf = (raw: string, callingCode: string | null): string => {
+  const phone = normalizePhone(raw, callingCode);
   if (!phone) throw new AppError('VALIDATION_FAILED', 400, 'Invalid phone number');
   return phone;
 };
@@ -186,6 +186,7 @@ export async function insertStaffSheet(
   input: StaffInput,
   userId: string | null,
   correlationId: string,
+  callingCode: string | null,
 ): Promise<{ staffMemberId: string; staffNumber: string }> {
   const place = await placement(db, input.kind, input.sectionId ?? null, input.payrollGroup);
   const created = await db.query<{ staff_member_id: string; staff_number: string }>(
@@ -201,7 +202,7 @@ export async function insertStaffSheet(
       input.lastName.trim(),
       input.jobTitle.trim(),
       input.gender,
-      phoneOf(input.phone),
+      phoneOf(input.phone, callingCode),
       input.email?.trim().toLowerCase() || null,
       input.neighborhood?.trim() || null,
       place.sectionId,
@@ -311,12 +312,19 @@ export async function createStaffMember(
   correlationId: string,
 ): Promise<StaffMember> {
   // A phone that is not one is refused before anything is written.
-  phoneOf(input.phone);
+  phoneOf(input.phone, school.callingCode);
   let invited: SchoolUser | null = null;
   try {
     const member = await withTenant(school, async (db) => {
       await assertAccount(db, input.userId);
-      const sheet = await insertStaffSheet(db, actor, input, input.userId ?? null, correlationId);
+      const sheet = await insertStaffSheet(
+        db,
+        actor,
+        input,
+        input.userId ?? null,
+        correlationId,
+        school.callingCode,
+      );
       invited = await ensureAccount(db, school, actor, sheet.staffMemberId, correlationId);
       return toMember(await selectMember(db, sheet.staffMemberId), seesSalary(actor));
     });
@@ -373,7 +381,7 @@ export async function updateStaffMember(
           change.lastName?.trim() ?? before.last_name,
           change.jobTitle?.trim() ?? before.job_title,
           change.gender ?? before.gender,
-          change.phone ? phoneOf(change.phone) : before.phone_e164,
+          change.phone ? phoneOf(change.phone, school.callingCode) : before.phone_e164,
           text(change.email?.toLowerCase(), before.email),
           text(change.neighborhood, before.neighborhood),
           place.sectionId,

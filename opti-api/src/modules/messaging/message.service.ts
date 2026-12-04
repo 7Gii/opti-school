@@ -153,7 +153,7 @@ export async function queueMessages(
     const excluded: QueueResult['excluded'] = [];
     const prepared: Prepared[] = [];
     input.recipients.forEach((recipient, index) => {
-      const phone = normalizeIdentifier(recipient.phone);
+      const phone = normalizeIdentifier(recipient.phone, school.callingCode);
       if (phone?.kind !== 'PHONE') return void excluded.push({ index, reason: 'PHONE_INVALID' });
       const text = render(body, { ...recipient.variables, school_name: school.name });
       if (text === null) return void excluded.push({ index, reason: 'VARIABLE_MISSING' });

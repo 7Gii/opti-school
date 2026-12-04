@@ -1,5 +1,3 @@
-import { env } from '../../config/env.js';
-
 export interface Country {
   code: string;
   timezone: string;
@@ -7,8 +5,10 @@ export interface Country {
   callingCode: string;
 }
 
-// What a school inherits from its country. A country joins the list before it can be opened
-// with OPEN_COUNTRIES; its name is translated by the web app (Intl.DisplayNames).
+// What a school inherits from its country: time zone, currency, and the calling code given to a
+// phone number typed without its international prefix. There is no default country: each school
+// names its own (decision of 04/12/2026). Its name is translated by the web app
+// (Intl.DisplayNames). Every country of the catalogue is open to the public registration.
 const COUNTRIES: Country[] = [
   { code: 'GN', timezone: 'Africa/Conakry', currencyCode: 'GNF', callingCode: '224' },
   { code: 'BJ', timezone: 'Africa/Porto-Novo', currencyCode: 'XOF', callingCode: '229' },
@@ -23,11 +23,5 @@ const COUNTRIES: Country[] = [
 export const findCountry = (code: string): Country | undefined =>
   COUNTRIES.find((country) => country.code === code);
 
-/** Countries open to the public registration (OPEN_COUNTRIES). */
-export function openCountries(): Country[] {
-  const open = new Set(env().OPEN_COUNTRIES.split(','));
-  return COUNTRIES.filter((country) => open.has(country.code));
-}
-
-/** Every country Atlas may open a school in. */
+/** Every country a school may be opened in, by Atlas or by the public registration. */
 export const knownCountries = (): Country[] => COUNTRIES;

@@ -130,5 +130,5 @@ couleur de marque de l'école (thème `marque`), sinon thème par défaut de l'�
 | `MoneyAmount` | Montant et code de devise, milliers groupés selon la langue (`formatMoney`) |
 | `EmptyState`, `ErrorState` | Liste vide (quoi faire ensuite) et liste en erreur (code traduit, réessayer) |
 | `StatusBadge`, `CountryPicker`, `TextField`, `ErrorNote` | Statut toujours libellé, pays en pastilles avec drapeau et devise du pays choisi, champ simple, erreur d'API traduite |
-| `CountryFlag` | Drapeau d'un pays depuis `public/flags/<code>.svg` (fichiers statiques, décoratifs, à côté du nom). Seule exception à la règle 1 avec le logo d'une école : un drapeau garde ses couleurs dans tous les thèmes. Un pays ajouté à `registration/countries.ts` reçoit son fichier ; sans fichier, le nom s'affiche seul |
+| `CountryFlag` | Drapeau d'un pays depuis `public/flags/<code>.svg` (fichiers statiques, décoratifs, à côté du nom). Seule exception à la règle 1 avec le logo d'une école : un drapeau garde ses couleurs dans tous les thèmes. Un pays ajouté à `opti-api/src/common/countries.ts` reçoit son fichier ; sans fichier, le nom s'affiche seul |
 | `PageHeader` | Titre surligné, introduction, actions et onglets d'un module (Lot 5) ; les en-têtes des lots précédents peuvent y passer |

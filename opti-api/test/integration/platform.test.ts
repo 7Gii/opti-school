@@ -50,7 +50,13 @@ describe('migrations', () => {
 describe('school provisioning', () => {
   it('creates the schema, the profile and the audit, then activates the school', async () => {
     const school = await provisionSchool(
-      { code: 'ALPHA', name: 'École Alpha', registeredVia: 'ATLAS', enabledModules: ['ACADEMICS'] },
+      {
+        code: 'ALPHA',
+        name: 'École Alpha',
+        countryCode: 'GN',
+        registeredVia: 'ATLAS',
+        enabledModules: ['ACADEMICS'],
+      },
       system,
     );
     expect(school).toMatchObject({ code: 'ALPHA', schema: 'tenant_alpha', status: 'ACTIVE' });
@@ -71,7 +77,10 @@ describe('school provisioning', () => {
 
   it('refuses a code already used', async () => {
     await expect(
-      provisionSchool({ code: 'ALPHA', name: 'Autre', registeredVia: 'ATLAS' }, system),
+      provisionSchool(
+        { code: 'ALPHA', name: 'Autre', countryCode: 'GN', registeredVia: 'ATLAS' },
+        system,
+      ),
     ).rejects.toMatchObject({
       code: 'SCHOOL_CODE_TAKEN',
     });
@@ -80,7 +89,13 @@ describe('school provisioning', () => {
   it('refuses an unknown module', async () => {
     await expect(
       provisionSchool(
-        { code: 'BETA', name: 'Beta', registeredVia: 'ATLAS', enabledModules: ['FORUM'] },
+        {
+          code: 'BETA',
+          name: 'Beta',
+          countryCode: 'GN',
+          registeredVia: 'ATLAS',
+          enabledModules: ['FORUM'],
+        },
         system,
       ),
     ).rejects.toMatchObject({
@@ -88,8 +103,46 @@ describe('school provisioning', () => {
     });
   });
 
+  it('takes the time zone and the currency of the country, and refuses an unknown one', async () => {
+    const school = await provisionSchool(
+      { code: 'DELTA', name: 'École Delta', countryCode: 'SN', registeredVia: 'ATLAS' },
+      system,
+    );
+    const row = await withPublic((db) =>
+      db.query<{ country_code: string; timezone: string; currency_code: string }>(
+        'SELECT country_code, timezone, currency_code FROM schools WHERE school_id = $1',
+        [school.schoolId],
+      ),
+    );
+    expect(row.rows).toEqual([
+      { country_code: 'SN', timezone: 'Africa/Dakar', currency_code: 'XOF' },
+    ]);
+    await expect(
+      provisionSchool(
+        { code: 'EPSILON', name: 'Epsilon', countryCode: 'FR', registeredVia: 'ATLAS' },
+        system,
+      ),
+    ).rejects.toMatchObject({ code: 'COUNTRY_UNKNOWN' });
+  });
+
+  it('has no default country in the table', async () => {
+    // The insert names no country: the table must refuse it rather than assume one.
+    await expect(
+      withPublic((db) =>
+        db.query(
+          `INSERT INTO schools (code, name, created_by, updated_by)
+           VALUES ('ZETA', 'Zeta', $1, $1)`,
+          [system.actorId],
+        ),
+      ),
+    ).rejects.toMatchObject({ code: '23502' });
+  });
+
   it('keeps each school in its own schema', async () => {
-    await provisionSchool({ code: 'GAMMA', name: 'École Gamma', registeredVia: 'ATLAS' }, system);
+    await provisionSchool(
+      { code: 'GAMMA', name: 'École Gamma', countryCode: 'GN', registeredVia: 'ATLAS' },
+      system,
+    );
     const names = await withTenant({ schema: 'tenant_gamma' }, (db) =>
       db.query<{ display_name: string }>('SELECT display_name FROM school_profile'),
     );

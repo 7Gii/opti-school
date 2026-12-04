@@ -2,7 +2,12 @@ import { randomBytes } from 'node:crypto';
 
 import { record, recordPlatform, SYSTEM_ACTOR_ID } from '../../common/audit/audit.js';
 import { loadActor } from '../../common/auth/authenticate.js';
-import { identifierHash, normalizeIdentifier } from '../../common/auth/identifier.js';
+import {
+  type Identifier,
+  identifierHash,
+  lacksCallingCode,
+  normalizeIdentifier,
+} from '../../common/auth/identifier.js';
 import {
   createLinkToken,
   createMfaChallenge,
@@ -148,6 +153,21 @@ async function proceed(account: Account, context: RequestContext): Promise<Login
 }
 
 /**
+ * Reads the identifier of a screen where no school is known yet: a phone number must carry its
+ * international prefix, as no country is assumed (decision of 04/12/2026). Saying so reveals
+ * nothing about the accounts: it is a check of the form of the text only.
+ */
+function signInIdentifier(raw: string): Identifier | null {
+  if (lacksCallingCode(raw))
+    throw new AppError(
+      'PHONE_PREFIX_REQUIRED',
+      400,
+      'Phone number without its international prefix',
+    );
+  return normalizeIdentifier(raw, null);
+}
+
+/**
  * Sign-in by phone or e-mail (US-01). The directory gives the schools where the identifier has
  * an account; the password is checked in each. One account opens the session (or asks for the
  * code), several ask which school. Unknown identifier and wrong password answer the same.
@@ -156,7 +176,7 @@ export async function login(
   input: { identifier: string; password: string },
   context: RequestContext,
 ): Promise<LoginStep> {
-  const identifier = normalizeIdentifier(input.identifier);
+  const identifier = signInIdentifier(input.identifier);
   const subject = identifier ? identifierHash(identifier) : sha256(input.identifier.trim());
   await consumeAttempt(SCOPE, [`ip:${context.ip}`, `account:${subject}`]);
 
@@ -274,7 +294,7 @@ export async function requestPasswordReset(
   input: { identifier: string },
   context: RequestContext,
 ): Promise<void> {
-  const identifier = normalizeIdentifier(input.identifier);
+  const identifier = signInIdentifier(input.identifier);
   const subject = identifier ? identifierHash(identifier) : sha256(input.identifier.trim());
   await consumeAttempt('school-reset', [`ip:${context.ip}`, `account:${subject}`]);
   if (!identifier) return;

@@ -7,7 +7,7 @@ import { env } from '../../config/env.js';
 import { SCHOOL_CODE_PATTERN } from '../../db/schema-names.js';
 import { listRates, setRate, topUp } from '../messaging/credit.service.js';
 import { CHANNELS } from '../messaging/units.js';
-import { knownCountries } from '../registration/countries.js';
+import { knownCountries } from '../../common/countries.js';
 import {
   getSchoolDetails,
   listModules,

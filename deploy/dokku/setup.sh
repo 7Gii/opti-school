@@ -63,6 +63,9 @@ current() { dokku config:get "$API" "$1" 2>/dev/null || true; }
 dokku config:set --no-restart "$API" NODE_ENV=production APP_STAGE="$APP_STAGE" CORS_ORIGIN="$SCHEME://$WEB_DOMAIN" >/dev/null
 # Invitation and password reset links open the web app.
 dokku config:set --no-restart "$API" WEB_APP_URL="$SCHEME://$WEB_DOMAIN" >/dev/null
+# Public address of the API: download links of the local storage driver and the Brevo delivery
+# webhook are built on it. Its default (localhost) breaks both on a host.
+dokku config:set --no-restart "$API" API_PUBLIC_URL="$SCHEME://$API_DOMAIN" >/dev/null
 if [ "$APP_STAGE" = production ]; then
   [ -n "$(current BREVO_API_KEY)" ] || echo "Production needs Brevo (e-mails, SMS, WhatsApp): dokku config:set --no-restart $API BREVO_API_KEY=<key> BREVO_FROM=\"opti-school <no-reply@<domain>>\" BREVO_SMS_SENDER=<name> BREVO_WHATSAPP_SENDER=<number>"
   [ -n "$(current CLAMAV_HOST)" ] || echo "Production needs the antivirus: deploy the opti-clamav app, then dokku config:set --no-restart $API CLAMAV_HOST=opti-clamav.web CLAMAV_PORT=3310 (README section 6)."

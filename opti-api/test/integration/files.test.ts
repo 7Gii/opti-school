@@ -100,7 +100,13 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   for (const code of ['EAST', 'WEST']) {
     const school = await provisionSchool(
-      { code, name: `School ${code}`, registeredVia: 'ATLAS', enabledModules: [] },
+      {
+        code,
+        name: `School ${code}`,
+        countryCode: 'GN',
+        registeredVia: 'ATLAS',
+        enabledModules: [],
+      },
       system,
     );
     const context = await loadSchool(school.schoolId);

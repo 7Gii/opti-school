@@ -27,6 +27,7 @@ export interface SchoolRecord {
   code: string;
   name: string;
   status: string;
+  countryCode: string;
   timezone: string;
   currencyCode: string;
   defaultTheme: string;
@@ -41,6 +42,7 @@ export async function findSchoolById(db: Db, schoolId: string): Promise<SchoolRe
     code: string;
     name: string;
     status: string;
+    country_code: string;
     timezone: string;
     currency_code: string;
     default_theme: string;
@@ -48,8 +50,8 @@ export async function findSchoolById(db: Db, schoolId: string): Promise<SchoolRe
     expense_edit_enabled: boolean;
     is_active: boolean;
   }>(
-    `SELECT school_id, code, name, status, timezone, currency_code, default_theme, enabled_modules,
-            expense_edit_enabled, is_active
+    `SELECT school_id, code, name, status, country_code, timezone, currency_code, default_theme,
+            enabled_modules, expense_edit_enabled, is_active
        FROM schools WHERE school_id = $1`,
     [schoolId],
   );
@@ -60,6 +62,7 @@ export async function findSchoolById(db: Db, schoolId: string): Promise<SchoolRe
     code: row.code,
     name: row.name,
     status: row.status,
+    countryCode: row.country_code,
     timezone: row.timezone,
     currencyCode: row.currency_code,
     defaultTheme: row.default_theme,
