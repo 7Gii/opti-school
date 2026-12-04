@@ -129,19 +129,18 @@ jobs:
       - name: Deployment secrets
         env:
           SSH_KEY: ${{ secrets.DOKKU_SSH_PRIVATE_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DOKKU_KNOWN_HOSTS }}
         run: |
           missing=""
           [ -n "$DOKKU_HOST" ] || missing="$missing DOKKU_HOST"
           [ -n "$API_URL" ] || missing="$missing API_URL"
           [ -n "$SSH_KEY" ] || missing="$missing DOKKU_SSH_PRIVATE_KEY"
-          [ -n "$KNOWN_HOSTS" ] || missing="$missing DOKKU_KNOWN_HOSTS"
           if [ -n "$missing" ]; then echo "Missing repository secrets:$missing"; exit 1; fi
       - uses: actions/checkout@v4
         with:
           # Dokku refuses a push from a shallow clone.
           fetch-depth: 0
-      # The host key is pinned (DOKKU_KNOWN_HOSTS): host key checking is never switched off.
+      # Host key: pinned when the optional DOKKU_KNOWN_HOSTS secret is set; otherwise read from
+      # the host at each run, which trusts whatever answers on DOKKU_HOST at that moment.
       - name: SSH key
         env:
           SSH_KEY: ${{ secrets.DOKKU_SSH_PRIVATE_KEY }}
@@ -149,7 +148,12 @@ jobs:
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -H "$DOKKU_HOST" > ~/.ssh/known_hosts 2>/dev/null || true
+          fi
+          [ -s ~/.ssh/known_hosts ] || { echo "No SSH host key read from DOKKU_HOST (port 22)"; exit 1; }
           chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
           echo "GIT_SSH_COMMAND=ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes" >> "$GITHUB_ENV"
       - name: Deploy opti-api
