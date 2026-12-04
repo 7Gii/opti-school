@@ -65,15 +65,26 @@ Même bucket GCS que SST (USR §9), objets sous `opti-school/org/<code>/...` :
 
 ## 6. Antivirus (production)
 
+Le réseau se pose avant `git:from-image` : `network:set` ne s'applique qu'au déploiement
+suivant, et `git:from-image` déploie tout de suite. Les contrôles de Dokku sont coupés pour
+ClamAV : il n'écoute qu'après le chargement de ses signatures (jusqu'à 6 minutes, selon le
+`HEALTHCHECK` de l'image), bien après le délai du contrôle de port.
+
 ```bash
 dokku apps:create opti-clamav
-dokku git:from-image opti-clamav clamav/clamav:1.4
 dokku domains:disable opti-clamav
+dokku checks:disable opti-clamav
 dokku network:create opti-internal
 dokku network:set opti-clamav attach-post-create opti-internal
 dokku network:set opti-api attach-post-create opti-internal
+dokku git:from-image opti-clamav clamav/clamav:1.4
 dokku config:set opti-api CLAMAV_HOST=opti-clamav.web CLAMAV_PORT=3310
 ```
+
+Au premier démarrage, ClamAV télécharge ses signatures : il ne répond qu'après quelques
+minutes (`dokku logs opti-clamav -t` affiche alors « clamd started »). L'API démarre sans lui ;
+seul l'envoi de fichiers l'attend. ClamAV garde environ 1,5 Go de mémoire et en prend jusqu'au
+double quand il recharge ses signatures : d'où les 3 Go de plus de la VM (§1).
 
 ## 7. Pas de déploiement par la CI
 

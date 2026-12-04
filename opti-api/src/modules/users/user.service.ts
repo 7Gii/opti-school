@@ -1,13 +1,16 @@
 import { record } from '../../common/audit/audit.js';
 import { type Actor } from '../../common/auth/authorize.js';
-import { identifierHash, normalizeIdentifier } from '../../common/auth/identifier.js';
+import {
+  identifierHash,
+  normalizeIdentifier,
+  normalizePhone,
+} from '../../common/auth/identifier.js';
 import { createLinkToken, INVITATION_TTL_SECONDS } from '../../common/auth/one-time.js';
 import { type Role } from '../../common/auth/permissions.js';
 import { type SchoolContext } from '../../common/auth/school-context.js';
 import { AppError, notFound } from '../../common/errors/app-error.js';
 import { isUniqueViolation } from '../../common/errors/pg.js';
 import { sendMail } from '../../common/mail/mailer.js';
-import { canSendSms, sendSms } from '../../common/messaging/sms.js';
 import { env } from '../../config/env.js';
 import { type Db, withTenant } from '../../db/tenant.js';
 import {
@@ -33,8 +36,10 @@ export const subjectOf = (schoolId: string, userId: string): string => `${school
 export interface NewUser {
   firstName: string;
   lastName: string;
+  /** Contact detail only, never an identifier at sign-in. */
   phone?: string | null;
-  email?: string | null;
+  /** The identifier of the account at sign-in, required (decision of 04/12/2026). */
+  email: string;
   roles: Role[];
 }
 
@@ -55,20 +60,19 @@ export async function insertAccount(
   input: NewUser,
   options: NewUserOptions,
 ): Promise<SchoolUser> {
-  const phone = input.phone ? normalizeIdentifier(input.phone, school.callingCode) : null;
-  const email = input.email ? normalizeIdentifier(input.email, null) : null;
-  if ((input.phone && phone?.kind !== 'PHONE') || (input.email && email?.kind !== 'EMAIL'))
-    throw new AppError('VALIDATION_FAILED', 400, 'Invalid phone or e-mail');
-  if (!phone && !email)
-    throw new AppError('VALIDATION_FAILED', 400, 'A phone or an e-mail is required');
+  const email = normalizeIdentifier(input.email, null);
+  if (email?.kind !== 'EMAIL')
+    throw new AppError('EMAIL_REQUIRED', 400, 'An e-mail is required to sign in');
+  const phone = input.phone ? normalizePhone(input.phone, school.callingCode) : null;
+  if (input.phone && !phone) throw new AppError('VALIDATION_FAILED', 400, 'Invalid phone number');
 
   const user = await insertUser(
     db,
     {
       firstName: input.firstName.trim(),
       lastName: input.lastName.trim(),
-      phone: phone?.value ?? null,
-      email: email?.value ?? null,
+      phone,
+      email: email.value,
       status: options.status,
     },
     options.actorId,
@@ -79,7 +83,8 @@ export async function insertAccount(
     {
       schoolId: school.schoolId,
       userId: user.userId,
-      hashes: [phone, email].filter((item) => item !== null).map(identifierHash),
+      // The e-mail only: a phone number opens nothing (decision of 04/12/2026).
+      hashes: [identifierHash(email)],
     },
     options.actorId,
   );
@@ -120,20 +125,14 @@ export async function sendInvitation(school: SchoolContext, user: SchoolUser): P
     INVITATION_TTL_SECONDS,
   );
   const link = `${env().WEB_APP_URL}/set-password?token=${token}`;
-  if (user.email) {
-    await sendMail({
-      to: user.email,
-      template: 'SCHOOL_INVITATION',
-      subject: `${school.name} : créez votre mot de passe`,
-      text: `Bonjour ${user.firstName}, ${school.name} vous a ouvert un compte opti-school. Créez votre mot de passe avec ce lien, valable 3 jours et utilisable une seule fois : ${link}`,
-    });
-  } else if (user.phone) {
-    await sendSms({
-      to: user.phone,
-      template: 'SCHOOL_INVITATION',
-      text: `${school.name} : créez votre mot de passe opti-school (lien valable 3 jours) ${link}`,
-    });
-  }
+  // Every account has an e-mail (decision of 04/12/2026): the invitation never goes by SMS.
+  if (!user.email) return;
+  await sendMail({
+    to: user.email,
+    template: 'SCHOOL_INVITATION',
+    subject: `${school.name} : créez votre mot de passe`,
+    text: `Bonjour ${user.firstName}, ${school.name} vous a ouvert un compte opti-school. Créez votre mot de passe avec ce lien, valable 3 jours et utilisable une seule fois : ${link}`,
+  });
 }
 
 export const listSchoolUsers = (school: SchoolContext): Promise<UserListItem[]> =>
@@ -251,8 +250,6 @@ export async function resendInvitation(
     if (!found || !found.isActive) throw notFound();
     if (found.status !== 'INVITED')
       throw new AppError('USER_NOT_INVITED', 409, 'The account is not waiting for an invitation');
-    if (!found.email && !canSendSms())
-      throw new AppError('INVITATION_CHANNEL_REQUIRED', 400, 'An e-mail is required to invite');
     await record(db, {
       action: 'UPDATE',
       entity: 'users',

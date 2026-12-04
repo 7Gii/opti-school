@@ -67,7 +67,7 @@ couleur de marque de l'école (thème `marque`), sinon thème par défaut de l'�
 | Accueil provisoire : état de l'API, environnement, émulations | `/` | Fait (0.1), remplacé par le tableau de bord (US-07, Lot 2) |
 | Configuration en onglets (`SettingsHeader`, Gii, 30/11/2026) : Préférences (`/settings`), École (`/settings/school` : identité, matricule, stockage), Messagerie (`/settings/messaging` : crédit, modèles). Un compte ne voit que les onglets qu'il peut ouvrir ; un onglet interdit renvoie aux préférences. Les lignes « section École » ci-dessous vivent sous ces onglets | `/settings/*` | Fait (30/11/2026) |
 | Configuration, onglet Préférences : 10 crayons dans le mode courant, mode d'affichage, aperçu des statuts et du bouton | `/settings` (`/appearance` y redirige) | Fait (0.1), enregistré sur le compte (0.4) |
-| Connexion de l'école : téléphone ou e-mail, choix de l'école, code par e-mail, comptes de test `DEMO` hors production | `/login` | Fait (0.4) |
+| Connexion de l'école : e-mail seulement (04/12/2026), choix de l'école, code par e-mail, comptes de test `DEMO` hors production | `/login` | Fait (0.4) |
 | Pages hors session (connexion, inscription, mot de passe) : pas de badge de compte ; sous la connexion, carte « Créer mon école » si l'inscription libre est ouverte ; la connexion Atlas renvoie une école vers sa propre connexion (Gii, 29/11/2026) | `/login`, `/atlas/login` | Fait |
 | Mot de passe oublié et création du mot de passe par lien | `/forgot-password`, `/set-password?token=` | Fait (0.4) |
 | Atlas : connexion en deux temps (mot de passe, code reçu par e-mail), comptes de test hors production | `/atlas/login` | Fait (0.3) |

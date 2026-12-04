@@ -46,8 +46,9 @@ function sendStep(res: Response, step: LoginStep): void {
   res.json({ next: 'SESSION', accessToken: step.accessToken });
 }
 
+// Sign-in by e-mail only (decision of 04/12/2026): a phone number is a contact detail.
 const loginBody = z.object({
-  identifier: z.string().trim().min(3).max(254),
+  email: z.email().max(254),
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
 });
 const chooseBody = z.object({ selectionToken: z.string().min(16).max(64), schoolId: z.uuid() });
@@ -55,7 +56,7 @@ const mfaBody = z.object({
   challengeId: z.string().min(16).max(64),
   code: z.string().regex(/^\d{6}$/),
 });
-const forgotBody = z.object({ identifier: z.string().trim().min(3).max(254) });
+const forgotBody = z.object({ email: z.email().max(254) });
 const setPasswordBody = z.object({
   token: z.string().min(16).max(128),
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),

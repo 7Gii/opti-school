@@ -108,8 +108,9 @@ async function follow(reply: StepReply): Promise<LoginStep> {
   return { next: 'SESSION' };
 }
 
-export const signIn = async (identifier: string, password: string): Promise<LoginStep> =>
-  follow(await post<StepReply>('/login', { identifier, password }));
+/** Sign-in by e-mail only (decision of 04/12/2026): a phone number is a contact detail. */
+export const signIn = async (email: string, password: string): Promise<LoginStep> =>
+  follow(await post<StepReply>('/login', { email, password }));
 
 export const chooseSchool = async (selectionToken: string, schoolId: string): Promise<LoginStep> =>
   follow(await post<StepReply>('/choose-school', { selectionToken, schoolId }));
@@ -228,8 +229,8 @@ export async function saveMenu(menu: { order: string[]; hidden: string[] }): Pro
   useSession.setState({ me: saved });
 }
 
-export const requestPasswordReset = (identifier: string): Promise<void> =>
-  post<undefined>('/forgot-password', { identifier });
+export const requestPasswordReset = (email: string): Promise<void> =>
+  post<undefined>('/forgot-password', { email });
 
 export const setPasswordFromLink = (token: string, password: string): Promise<void> =>
   post<undefined>('/set-password', { token, password });

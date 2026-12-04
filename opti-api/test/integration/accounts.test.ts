@@ -314,14 +314,18 @@ describe('TP-58 a staff sheet and its account go together', () => {
     expect(invitations()).toHaveLength(mails + 1);
     expect(invitations().at(-1)?.to).toBe('fode@acc.example.org');
 
-    const agent = await h.call('POST', '/staff', HEAD, {
+    const mory = {
       kind: 'EMPLOYEE',
       firstName: 'Mory',
       lastName: 'Sylla',
       jobTitle: 'Gardien',
       gender: 'MALE',
       phone: '+224620009921',
-    });
+    };
+    // Every sheet has its account, which signs in with an e-mail (decision of 04/12/2026).
+    const noEmail = await h.call('POST', '/staff', HEAD, mory);
+    expect([noEmail.status, noEmail.body.code]).toEqual([400, 'VALIDATION_FAILED']);
+    const agent = await h.call('POST', '/staff', HEAD, { ...mory, email: 'mory@acc.example.org' });
     expect((await account((agent.body as Sheet).userId ?? ''))?.roles).toEqual([
       'NON_TEACHING_STAFF',
     ]);
@@ -379,8 +383,14 @@ describe('TP-58 a staff sheet and its account go together', () => {
       ),
     );
     const [first, leaving] = legacy.rows.map((row) => row.staff_member_id);
+    // The account signs in with its e-mail: an older sheet without one is not changed.
+    const noEmail = await h.call('PATCH', `/staff/${first ?? ''}`, HEAD, {
+      jobTitle: 'Chef de service',
+    });
+    expect([noEmail.status, noEmail.body.code]).toEqual([400, 'EMAIL_REQUIRED']);
     const changed = await h.call('PATCH', `/staff/${first ?? ''}`, HEAD, {
       jobTitle: 'Chef de service',
+      email: 'lansana@acc.example.org',
     });
     expect(changed.status).toBe(200);
     expect((await account((changed.body as Sheet).userId ?? ''))?.roles).toEqual([

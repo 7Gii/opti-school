@@ -18,18 +18,15 @@ const sheetBody = z
   })
   .optional();
 
-const inviteBody = z
-  .object({
-    firstName: z.string().trim().min(1).max(100),
-    lastName: z.string().trim().min(1).max(100),
-    phone: z.string().trim().min(6).max(24).nullish(),
-    email: z.email().max(254).nullish(),
-    roles: z.array(z.enum(ROLES)).min(1),
-    sheet: sheetBody,
-  })
-  .refine((body) => Boolean(body.phone) || Boolean(body.email), {
-    message: 'A phone or an e-mail is required',
-  });
+const inviteBody = z.object({
+  firstName: z.string().trim().min(1).max(100),
+  lastName: z.string().trim().min(1).max(100),
+  // A contact detail only: the account signs in with its e-mail (decision of 04/12/2026).
+  phone: z.string().trim().min(6).max(24).nullish(),
+  email: z.email().max(254),
+  roles: z.array(z.enum(ROLES)).min(1),
+  sheet: sheetBody,
+});
 
 const rolesBody = z.object({ roles: z.array(z.enum(ROLES)).min(1), sheet: sheetBody });
 const userIdOf = (value: unknown): string => z.uuid().parse(value);

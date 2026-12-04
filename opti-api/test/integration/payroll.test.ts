@@ -24,6 +24,7 @@ const hire = (firstName: string, phone: string, more: object = {}): Promise<Repl
     jobTitle: 'Gardien',
     gender: 'MALE',
     phone,
+    email: `staff${phone.replace(/\D/g, '')}@example.org`,
     ...more,
   });
 

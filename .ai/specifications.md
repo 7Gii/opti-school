@@ -32,7 +32,7 @@ Six rôles internes ressortent des écrans ; les droits fins passent par des **m
 | Personnel non enseignant / Chauffeur | « Personnel non enseignant », « compte de type Chauffeur » | Pointage ; chauffeur affecté à un bus |
 | Parent / tuteur | Tuteur + numéro, WhatsApp, « Signalements parents », rappels d'échéance | Pas de portail : reçoit rappels et relances par SMS et WhatsApp |
 
-Le personnel se connecte avec son **téléphone** comme identifiant unique et reçoit un lien par email pour créer son mot de passe. Un **assistant IA** en lecture seule répond aux questions sur les totaux et la navigation sans afficher de nom d'élève.
+Le personnel se connecte avec son **e-mail** comme identifiant unique (décision du 04/12/2026 : le téléphone reste une coordonnée) et reçoit un lien par email pour créer son mot de passe. Un **assistant IA** en lecture seule répond aux questions sur les totaux et la navigation sans afficher de nom d'élève.
 
 ## 3. Inventaire des écrans
 
@@ -51,7 +51,7 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 | Élèves | Liste des élèves | Cartes ou liste ; filtres classe, statut, scolarité, genre, données, tri ; compteurs actifs/inactifs/internat ; appel et WhatsApp du tuteur ; sélection multiple |
 | Élèves | Info élève | Tableau par classe (parents, tuteur, naissance, quartier) avec « Modifier » ; navigation classe précédente/suivante |
 | Personnel | Liste du personnel | Enseignants (matricule PRS-xxxx, section, matières, classes, téléphone), affectations par section, non-enseignants |
-| Personnel | Ajout personnel / enseignant | Nom, désignation, quartier, genre, téléphone (identifiant unique), email ; section pour un enseignant |
+| Personnel | Ajout personnel / enseignant | Nom, désignation, quartier, genre, téléphone, email (identifiant de connexion, obligatoire) ; section pour un enseignant |
 | Personnel | Paie | Recherche, onglets Paie / Enseignants primaire / secondaire / Direction, mois de paie, bons d'avance, « Payer » |
 | Personnel | Règles et horaires RH | Mode observation ou application ; règles sortie non pointée, absences, retards, amendes, franchises, majorations ; horaire par personne ; historique des changements et mandats |
 | Personnel | Historique du pointage | Filtre période / personne / groupe / situation ; KPI jours pointés, retards, absences, sorties non pointées ; synthèse ou détail jour par jour |
@@ -75,10 +75,10 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 
 ### 4.1 Socle : compte, année, navigation
 
-**US-01 (M) Connexion.** En tant que membre du personnel, je me connecte avec mon téléphone et mon mot de passe pour accéder à mon espace.
+**US-01 (M) Connexion.** En tant que membre du personnel, je me connecte avec mon e-mail et mon mot de passe pour accéder à mon espace.
 
-- Le téléphone est unique par école ; un doublon est refusé à la création.
-- Aucun pays par défaut (décision du 04/12/2026) : un numéro saisi sans indicatif dans l'école prend celui du pays de l'école ; à la connexion et au mot de passe oublié, le numéro se tape avec son indicatif (+224...).
+- Connexion par e-mail uniquement (décision du 04/12/2026) : tout compte de l'école a un e-mail, unique par école ; une invitation, une fiche du personnel qui crée un compte ou un changement de rôles sans e-mail est refusé. Le téléphone reste une coordonnée, unique par école, jamais un identifiant.
+- Aucun pays par défaut (décision du 04/12/2026) : un numéro saisi sans indicatif dans l'école prend celui du pays de l'école.
 - À la création du compte, un email contient un lien à usage unique pour définir le mot de passe (expiration **(hypothèse : 48 h)**).
 - Le menu n'affiche que les modules permis par mon rôle et mes mandats.
 
@@ -202,7 +202,7 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 
 ### 4.8 Personnel et RH
 
-**US-30 (M) Ajouter un membre du personnel.** En tant que directeur ou comptable mandaté, j'ajoute un employé (nom, désignation, quartier, genre, téléphone unique, email) ou un enseignant (avec section) ; un matricule PRS-xxxx est attribué.
+**US-30 (M) Ajouter un membre du personnel.** En tant que directeur ou comptable mandaté, j'ajoute un employé (nom, désignation, quartier, genre, téléphone unique, email obligatoire, avec lequel son compte se connecte) ou un enseignant (avec section) ; un matricule PRS-xxxx est attribué.
 
 **US-31 (M) Affecter les enseignants.** En tant que directeur, j'affecte un enseignant à des classes et matières ; la liste montre section, matières, classes, téléphone.
 
@@ -401,7 +401,7 @@ Chaque école est un tenant isolé dans son propre schéma PostgreSQL, comme une
 
 Résolution par requête :
 
-1. Connexion : téléphone (ou email) + mot de passe. `public.login_directory` associe le hash de l'identifiant normalisé à l'école ; si la personne a un compte dans plusieurs écoles (enseignant vacataire), l'écran propose le choix. Le jeton porte `kind`, `schoolId`, `tenantSchema`, `userId`.
+1. Connexion : email + mot de passe (décision du 04/12/2026). `public.login_directory` associe le hash de l'email normalisé à l'école ; si la personne a un compte dans plusieurs écoles (enseignant vacataire), l'écran propose le choix. Le jeton porte `kind`, `schoolId`, `tenantSchema`, `userId`.
 2. Middleware `resolveTenant` : lit l'école du jeton, charge `schools` (cache Redis 60 s : statut, modules, fuseau, thème), refuse une école suspendue (`SCHOOL_SUSPENDED`), pose `req.tenant`.
 3. `withTenant(req.tenant, fn)` emprunte une connexion du pool, exécute `SET search_path TO tenant_<code>, public`, puis le réinitialise à la libération ; c'est le seul endroit qui pose un `search_path`.
 4. Les comptes de plateforme n'ont pas d'école par défaut ; une route de plateforme qui agit sur une école lit l'en-tête `X-School-Code` et exige la permission `PLATFORM_TENANT_MANAGE`.
@@ -417,7 +417,7 @@ Le cœur reste la chaîne **inscription annuelle → lignes dues → paiements �
 | Domaine (schéma) | Tables |
 | --- | --- |
 | Plateforme (`public`) | `schools`, `platform_users`, `platform_role_assignments`, `login_directory`, `module_catalog`, `school_modules`, `themes`, atlas\_users, message\_credit\_ledger (crédit SMS/WhatsApp par école), `countries`, `platform_audit_logs` |
-| École et comptes (`tenant`) | `school_profile` (nom, logo, thème par défaut, thèmes permis, couleur de marque et jetons dérivés, matricule libre ou auto), `users` (téléphone unique, thème et mode choisis, menu), `role_assignments`, `mandates` |
+| École et comptes (`tenant`) | `school_profile` (nom, logo, thème par défaut, thèmes permis, couleur de marque et jetons dérivés, matricule libre ou auto), `users` (email unique et obligatoire, téléphone unique, thème et mode choisis, menu), `role_assignments`, `mandates` |
 | Organisation scolaire | `academic_years`, `sections`, `classes`, `subjects`, `teacher_assignments`, `timetable_slots` |
 | Élèves | `students`, `guardians`, `student_guardians`, `enrollments`, `yearly_results` (moyenne annuelle, décision), plus les tables du module Scolarité (ligne suivante) |
 | Scolarité (notes, bulletins, présences) | grading\_periods, grading\_scales, class\_subjects (coefficient), assessments, grades (valeur, absent, dispensé), report\_cards (PDF, statut), attendance\_sessions, attendance\_marks (présent, absent, retard, justifié) |

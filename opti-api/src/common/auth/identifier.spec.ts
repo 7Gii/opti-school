@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { identifierHash, lacksCallingCode, normalizeIdentifier } from './identifier.js';
+import { identifierHash, normalizeIdentifier } from './identifier.js';
 
 describe('normalizeIdentifier', () => {
   it('lowers an e-mail', () => {
@@ -32,20 +32,5 @@ describe('normalizeIdentifier', () => {
     expect(normalizeIdentifier('ada@', '224')).toBeNull();
     expect(normalizeIdentifier('12', '224')).toBeNull();
     expect(normalizeIdentifier('not a phone', '224')).toBeNull();
-  });
-});
-
-describe('lacksCallingCode', () => {
-  it('tells a phone number typed without its international prefix', () => {
-    expect(lacksCallingCode('620 00 00 01')).toBe(true);
-    expect(lacksCallingCode('0620000001')).toBe(true);
-  });
-
-  it('leaves alone a full number, an e-mail and any other text', () => {
-    expect(lacksCallingCode('+224 620 00 00 01')).toBe(false);
-    expect(lacksCallingCode('00224620000001')).toBe(false);
-    expect(lacksCallingCode('ada@example.org')).toBe(false);
-    expect(lacksCallingCode('12')).toBe(false);
-    expect(lacksCallingCode('not a phone')).toBe(false);
   });
 });

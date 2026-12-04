@@ -20,14 +20,14 @@ import {
 } from './session';
 
 /**
- * Sign-in of the school accounts (US-01): phone or e-mail and password; then the school when
+ * Sign-in of the school accounts (US-01): e-mail and password; then the school when
  * the account belongs to several, and the code received by e-mail when the role asks for it.
  */
 export function LoginPage() {
   const { t } = useTranslation();
   const location = useLocation();
   const status = useSession((state) => state.status);
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState<LoginStep | null>(null);
@@ -54,7 +54,7 @@ export function LoginPage() {
   const submit = (event: FormEvent): void => {
     event.preventDefault();
     if (challengeId) advance.mutate(() => verifyCode(challengeId, code));
-    else if (!choice) advance.mutate(() => signIn(identifier, password));
+    else if (!choice) advance.mutate(() => signIn(email, password));
   };
   const restart = (): void => {
     setStep(null);
@@ -116,10 +116,10 @@ export function LoginPage() {
           ) : (
             <>
               <TextField
-                label={t('login.identifier')}
-                help={t('login.identifierHelp')}
-                value={identifier}
-                onChange={(event) => setIdentifier(event.target.value)}
+                label={t('login.email')}
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
                 autoComplete="username"
                 required
               />
@@ -142,7 +142,7 @@ export function LoginPage() {
                 type="submit"
                 className="btn"
                 disabled={
-                  advance.isPending || (challengeId ? code.length !== 6 : !identifier || !password)
+                  advance.isPending || (challengeId ? code.length !== 6 : !email || !password)
                 }
               >
                 {challengeId ? t('login.verify') : t('login.submit')}

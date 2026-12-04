@@ -9,11 +9,11 @@ import { TextField } from '../../components/TextField';
 import { OkIcon } from '../../icons';
 import { requestPasswordReset } from './session';
 
-/** Asks for a reset link; the answer never says whether the identifier exists. */
+/** Asks for a reset link; the answer never says whether the e-mail has an account. */
 export function ForgotPasswordPage() {
   const { t } = useTranslation();
-  const [identifier, setIdentifier] = useState('');
-  const request = useMutation({ mutationFn: () => requestPasswordReset(identifier) });
+  const [email, setEmail] = useState('');
+  const request = useMutation({ mutationFn: () => requestPasswordReset(email) });
 
   const submit = (event: FormEvent): void => {
     event.preventDefault();
@@ -37,10 +37,10 @@ export function ForgotPasswordPage() {
         ) : (
           <>
             <TextField
-              label={t('login.identifier')}
-              help={t('login.identifierHelp')}
-              value={identifier}
-              onChange={(event) => setIdentifier(event.target.value)}
+              label={t('login.email')}
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
               autoComplete="username"
               required
             />
@@ -49,7 +49,7 @@ export function ForgotPasswordPage() {
               <button
                 type="submit"
                 className="btn"
-                disabled={request.isPending || identifier.trim().length < 3}
+                disabled={request.isPending || email.trim().length < 3}
               >
                 {t('forgot.submit')}
               </button>

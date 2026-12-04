@@ -206,7 +206,7 @@ function InviteForm({ onDone }: { onDone: (notice: string) => void }) {
       inviteAccount({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
-        // The phone of the sheet is also a way to sign in.
+        // A contact detail of the sheet: the account signs in with its e-mail.
         phone: sheet.phone.trim(),
         email: email.trim(),
         roles,
@@ -380,8 +380,7 @@ export function AccountsPage() {
   const enable = useMutation({ mutationFn: enableAccount, onSuccess: refresh });
   const resend = useMutation({
     mutationFn: (account: Account) => resendInvitation(account.userId),
-    onSuccess: (_reply, account) =>
-      setNotice(t('accounts.invite.sent', { email: account.email ?? fullName(account) })),
+    onSuccess: (_reply, account) => setNotice(t('accounts.invite.sent', { email: account.email })),
   });
   // The API refuses these routes anyway: the screen only sends the account back home.
   if (!isAllowed) return <Navigate to="/" replace />;
@@ -460,9 +459,7 @@ export function AccountsPage() {
                               </span>
                             ) : null}
                           </span>
-                          <span className="text-xs font-normal text-fg-muted">
-                            {account.email ?? account.phone}
-                          </span>
+                          <span className="text-xs font-normal text-fg-muted">{account.email}</span>
                         </span>
                       </th>
                       <td className={td}>

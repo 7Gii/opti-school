@@ -50,8 +50,10 @@ export function StaffForm({
     jobTitle: jobTitle.trim() ? undefined : t('staff.form.required'),
     gender: gender ? undefined : t('staff.form.required'),
     phone: phone.replace(/\D/g, '').length >= 6 ? undefined : t('staff.form.phoneInvalid'),
-    email:
-      !email.trim() || /^\S+@\S+\.\S+$/.test(email.trim())
+    // The account of the sheet signs in with this e-mail (decision of 04/12/2026).
+    email: !email.trim()
+      ? t('staff.form.required')
+      : /^\S+@\S+\.\S+$/.test(email.trim())
         ? undefined
         : t('staff.form.emailInvalid'),
     section: kind === 'EMPLOYEE' || sectionId ? undefined : t('staff.form.sectionRequired'),
@@ -66,7 +68,7 @@ export function StaffForm({
         jobTitle: jobTitle.trim(),
         gender: gender ?? 'FEMALE',
         phone: phone.trim(),
-        email: email.trim() || null,
+        email: email.trim(),
         neighborhood: neighborhood.trim() || null,
         sectionId: kind === 'TEACHER' ? sectionId : null,
         payrollGroup: group,
@@ -142,8 +144,10 @@ export function StaffForm({
           required: true,
         })}
         {field(t('staff.form.email'), email, setEmail, errors.email, {
+          type: 'email',
           inputMode: 'email',
           maxLength: 254,
+          required: true,
         })}
         {field(t('staff.form.neighborhood'), neighborhood, setNeighborhood, undefined, {
           maxLength: 120,

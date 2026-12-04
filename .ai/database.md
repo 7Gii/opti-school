@@ -35,7 +35,7 @@ Reprises de SST (`database-conventions`), sans zone clinique :
 | `platform_audit_logs` | technique | `action`, `outcome`, `entity`, `entity_id`, `school_id`, `actor_id`, `actor_kind`, `data_class`, `description`, `reason`, `before_state`, `after_state`, `correlation_id` | append-only |
 | `themes` | D0 | `theme_code`, `name_fr`, `name_en`, `hue`, `sort_order` | 10 lignes |
 | `module_catalog` | D0 | `module_code`, `name_fr`, `name_en`, `is_core`, `sort_order` | 13 modules, 5 de base |
-| `login_directory` | D2 | `identifier_hash` (SHA-256), `school_id`, `user_id` | unique (hash, école) |
+| `login_directory` | D2 | `identifier_hash` (SHA-256 de l'e-mail), `school_id`, `user_id` | unique (hash, école) ; les entrées des téléphones sont désactivées par `tenant/0016` |
 | `message_credit_ledger` | D1 | `school_id`, `entry_type` (`PURCHASE`, `SEND`, `REFUND`, `ADJUSTMENT`), `amount` (signe contrôlé), `currency_code`, `channel` (`SMS`, `WHATSAPP`, `EMAIL`), `reference`, `reason` | append-only, solde = somme |
 | `message_rates` | D1 | `country_code`, `channel` (`SMS`, `WHATSAPP`), `unit_price`, `currency_code` | unique (pays, canal) ; saisi dans Atlas ; sans tarif, pas d'envoi |
 
@@ -45,7 +45,7 @@ Reprises de SST (`database-conventions`), sans zone clinique :
 |---|---|---|---|
 | `schema_migrations` | technique | `version` | |
 | `school_profile` | D0 | `display_name`, `logo_attachment_id`, `default_theme` (FK `public.themes`), `allowed_themes[]`, `brand_color` (`#rrggbb`), `brand_tokens` | une seule ligne (`is_singleton`) |
-| `users` | D2 | `user_id`, `first_name`, `last_name`, `phone_e164` (unique), `email` (unique sans casse), `password_hash`, `status` (`INVITED`, `ACTIVE`, `DISABLED`), `theme_code`, `display_mode` (`LIGHT`, `DARK`, `SYSTEM`) | téléphone ou e-mail obligatoire |
+| `users` | D2 | `user_id`, `first_name`, `last_name`, `phone_e164` (unique), `email` (unique sans casse, `NOT NULL`, seul identifiant de connexion), `password_hash`, `status` (`INVITED`, `ACTIVE`, `DISABLED`), `theme_code`, `display_mode` (`LIGHT`, `DARK`, `SYSTEM`) | e-mail obligatoire (`tenant/0016`) ; le téléphone est une coordonnée |
 | `role_assignments` | D1 | `user_id`, `role_code` (5 rôles de base), unique par compte et rôle | rôles d'un compte (`tenant/0002`) |
 | `mandates` | D1 | `user_id`, `module_code`, `mandate_level` (`READ`, `MANAGE`), `starts_on`, `ends_on`, `status`, `granted_by`, révocation motivée ; jamais sur soi-même (`CHECK`) | mandats (`tenant/0002`) |
 | `attachments` | D2 | `data_class`, `entity`, `entity_id`, `object_key` (unique), `original_name`, `content_type`, `size_bytes`, `sha256`, `scan_status` (`SCANNING`, `CLEAN`, `REJECTED`, `SKIPPED`) | métadonnées des fichiers ; les octets sont dans le bucket (`tenant/0003`) |

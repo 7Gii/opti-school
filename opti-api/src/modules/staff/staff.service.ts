@@ -5,7 +5,6 @@ import { type SchoolContext } from '../../common/auth/school-context.js';
 import { AppError, notFound } from '../../common/errors/app-error.js';
 import { isUniqueViolation } from '../../common/errors/pg.js';
 import { logger } from '../../common/logger.js';
-import { canSendSms } from '../../common/messaging/sms.js';
 import { type Role } from '../../common/auth/permissions.js';
 import { type Db, withTenant } from '../../db/tenant.js';
 import { EXPORT_ROW_LIMIT } from '../structure/class.service.js';
@@ -257,21 +256,25 @@ async function ensureAccount(
   // Two accounts, or one that already has its sheet: the direction must sort it out first.
   if (known.rows.length > 1 || known.rows[0]?.is_linked)
     throw new AppError('IDENTIFIER_TAKEN', 409, 'Phone or e-mail already used by another account');
-  const created = known.rows[0]
-    ? null
-    : await insertAccount(
-        db,
-        school,
-        {
-          firstName: sheet.first_name,
-          lastName: sheet.last_name,
-          phone: sheet.phone_e164,
-          email: sheet.email,
-          roles: [BASE_ROLE[sheet.kind]],
-        },
-        { actorId: actor.userId, actorKind: 'SCHOOL_USER', status: 'INVITED', correlationId },
-      );
-  const userId = known.rows[0]?.user_id ?? created?.userId ?? null;
+  const linked = known.rows[0];
+  let created: SchoolUser | null = null;
+  if (!linked) {
+    // The account of a sheet signs in with its e-mail (decision of 04/12/2026).
+    if (!sheet.email) throw new AppError('EMAIL_REQUIRED', 400, 'An e-mail is required to sign in');
+    created = await insertAccount(
+      db,
+      school,
+      {
+        firstName: sheet.first_name,
+        lastName: sheet.last_name,
+        phone: sheet.phone_e164,
+        email: sheet.email,
+        roles: [BASE_ROLE[sheet.kind]],
+      },
+      { actorId: actor.userId, actorKind: 'SCHOOL_USER', status: 'INVITED', correlationId },
+    );
+  }
+  const userId = linked?.user_id ?? created?.userId ?? null;
   await db.query(
     `UPDATE staff_members SET user_id = $2, updated_at = now(), updated_by = $3
       WHERE staff_member_id = $1`,
@@ -291,12 +294,12 @@ async function ensureAccount(
 }
 
 /**
- * Sends its link to the account just created with a sheet. Out of the transaction, and never a
- * reason to undo the sheet: without a channel, or when the message fails, the direction sends
- * the invitation again from the accounts.
+ * Sends its link, by e-mail, to the account just created with a sheet. Out of the transaction,
+ * and never a reason to undo the sheet: when the message fails, the direction sends the
+ * invitation again from the accounts.
  */
 async function inviteNewAccount(school: SchoolContext, account: SchoolUser | null): Promise<void> {
-  if (!account || (!account.email && !canSendSms())) return;
+  if (!account) return;
   try {
     await sendInvitation(school, account);
   } catch (error) {

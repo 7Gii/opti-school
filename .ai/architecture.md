@@ -71,7 +71,7 @@ Comptes d'école (étape 0.4) :
 
 | Fichier | Rôle |
 |---|---|
-| `common/auth/identifier.ts` | téléphone (E.164) ou e-mail ; haché pour `public.login_directory`. Un numéro saisi sans indicatif prend celui du pays de l'école (`SchoolContext.callingCode`) ; à la connexion et au mot de passe oublié, où l'école n'est pas connue, il est refusé (`PHONE_PREFIX_REQUIRED`) : aucun pays par défaut |
+| `common/auth/identifier.ts` | e-mail, seul identifiant à la connexion (décision du 04/12/2026), haché pour `public.login_directory` ; téléphone (E.164), coordonnée : un numéro saisi sans indicatif prend celui du pays de l'école (`SchoolContext.callingCode`), aucun pays par défaut |
 | `common/auth/permissions.ts` | registre unique : permissions (module, classe, périmètres), matrice des 5 rôles, permissions prêtées par un mandat |
 | `common/auth/authorize.ts` | `decide` et `authorize` : refus par défaut, module actif de l'école exigé |
 | `common/auth/school-context.ts` | école de la session lue dans `public.schools`, cache Redis 60 s |
@@ -82,6 +82,8 @@ et aucun compte invité sans fiche. `POST /staff` et `PATCH /staff/:id` rattache
 connu sous le téléphone ou l'e-mail de la fiche, sinon créent un compte invité avec le seul rôle de
 base de la catégorie (`TEACHER` ou `NON_TEACHING_STAFF`), dans la transaction de la fiche
 (`staff.service` : `insertStaffSheet`, `ensureAccount`) ; l'invitation part après la transaction.
+La fiche porte l'e-mail du compte : `POST /staff` l'exige, et une fiche ancienne sans e-mail ni
+compte connu répond `EMAIL_REQUIRED` à sa prochaine modification.
 `POST /users` et `PUT /users/:id/roles` rattachent la fiche ouverte sous le téléphone, sinon en
 créent une avec le corps `sheet` (`gender`, `jobTitle`, `phone` si le compte n'en a pas,
 `sectionId` pour un enseignant) et répondent `STAFF_SHEET_REQUIRED` tant qu'il manque
@@ -96,9 +98,9 @@ Routes (`modules/auth`, `modules/users`, `modules/mandates`, préfixe `/api/v1`)
 `POST /mandates/:id/revoke` ; sous l'émulation `testAccounts` : `GET /auth/test-accounts`,
 `POST /auth/test-login` (école `DEMO`). Cookie `opti_refresh`, chemin `/api/v1/auth`.
 
-Le second facteur par e-mail est demandé au directeur et au comptable qui ont une adresse
-(hypothèse de `rules.md` §6, à confirmer). Un compte sans e-mail reçoit son invitation par SMS :
-simulé hors production, canal réel à l'étape 0.7.
+Le second facteur par e-mail est demandé au directeur et au comptable (hypothèse de `rules.md`
+§6, à confirmer). Tout compte a un e-mail (décision du 04/12/2026, `tenant/0016`) : l'invitation
+et le lien de mot de passe oublié partent toujours par e-mail, jamais par SMS.
 
 ### Fichiers (étape 0.5)
 
@@ -262,7 +264,6 @@ pilotes `gcs` et `local`, ClamAV, liens signés 15 min. Variables déjà validé
 | Élément | Rôle |
 |---|---|
 | `common/messaging/brevo.ts` | `sendMessage` : SMS (`/v3/transactionalSMS/send`, statut de remise rappelé sur `webUrl`) et WhatsApp (`/v3/whatsapp/sendMessage`, modèle approuvé obligatoire : `BREVO_WHATSAPP_TEMPLATE_IDS=TYPE=id,...`). Refus de Brevo = `MESSAGE_REFUSED` (définitif), panne = `SERVICE_UNAVAILABLE` (nouvelle tentative). Émulation `messagingLog` : rien ne part, le journal ne nomme que le type |
-| `common/messaging/sms.ts` | SMS de la plateforme elle-même (invitation sans e-mail), jamais débité d'une école |
 | `modules/messaging/template-kinds.ts` | registre des types de message et de leurs variables déclarées ; l'école réécrit le texte (`message_templates`), jamais la liste des variables (`TEMPLATE_VARIABLE_UNKNOWN`) |
 | `modules/messaging/units.ts` | unités facturées : segments SMS (160/153, 70/67 hors alphabet GSM), 1 par WhatsApp ; calcul en centièmes |
 | `modules/messaging/credit.service.ts` | solde = somme de `public.message_credit_ledger` sous verrou consultatif par école ; tarifs `public.message_rates` (pays, canal) ; recharge Atlas (une référence ne crédite qu'une fois) ; seuil d'alerte et e-mail aux comptes qui gèrent les réglages |

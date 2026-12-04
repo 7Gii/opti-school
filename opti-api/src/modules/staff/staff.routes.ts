@@ -20,7 +20,8 @@ const fields = {
   jobTitle: z.string().trim().min(1).max(120),
   gender: z.enum(['FEMALE', 'MALE']),
   phone: z.string().trim().min(6).max(20),
-  email: z.email().max(254).nullable().optional(),
+  // Every sheet has its account, which signs in with this e-mail (decision of 04/12/2026).
+  email: z.email().max(254),
   neighborhood: z.string().trim().max(120).nullable().optional(),
   sectionId: z.uuid().nullable().optional(),
   payrollGroup: z.enum(PAYROLL_GROUPS).optional(),

@@ -84,6 +84,7 @@ beforeAll(async () => {
     jobTitle: 'Gardien',
     gender: 'MALE',
     phone: '+224620000402',
+    email: 'guard@closing.example.org',
   });
   await h.call('PUT', `/payroll/staff/${String(staff.body.staffMemberId)}/salary`, ACCOUNTANT, {
     baseSalary: '1000000',

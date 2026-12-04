@@ -8,15 +8,14 @@ export interface Identifier {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const E164 = /^\+[1-9][0-9]{6,14}$/;
-const NATIONAL_NUMBER = /^[0-9]{6,15}$/;
 
 const phoneDigits = (text: string): string => text.replace(/[\s().-]/g, '');
 
 /**
  * Reads what a person types: an e-mail, or a phone number. A number typed without its
- * international prefix takes callingCode, the one of the country of the school. Where no school
- * is known yet (sign-in, forgotten password) callingCode is null and such a number is refused:
- * there is no default country (decision of 04/12/2026). Null when it is neither.
+ * international prefix takes callingCode, the one of the country of the school; with a null
+ * callingCode it is refused, as there is no default country (decision of 04/12/2026). Null when
+ * it is neither. Only an e-mail identifies an account at sign-in; a phone is a contact detail.
  */
 export function normalizeIdentifier(raw: string, callingCode: string | null): Identifier | null {
   const text = raw.trim();
@@ -41,17 +40,8 @@ export function normalizePhone(raw: string, callingCode: string | null): string 
 }
 
 /**
- * Whether the text is a phone number typed without its international prefix, so that a screen
- * where no school is known yet can ask for it instead of answering as for a wrong password.
- */
-export function lacksCallingCode(raw: string): boolean {
-  const digits = phoneDigits(raw.trim());
-  return NATIONAL_NUMBER.test(digits) && !digits.startsWith('00');
-}
-
-/**
- * Key of public.login_directory: the directory tells in which schools an identifier has an
- * account without holding the phone number or the e-mail itself.
+ * Key of public.login_directory: the directory tells in which schools an e-mail has an account
+ * without holding the e-mail itself.
  */
 export function identifierHash(identifier: Identifier): string {
   return createHash('sha256').update(`opti-login:${identifier.value}`).digest('hex');

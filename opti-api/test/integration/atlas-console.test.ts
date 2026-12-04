@@ -80,7 +80,7 @@ async function registerSchool(code: string, email: string): Promise<string> {
 
 async function sessionOf(email: string): Promise<string> {
   const first = await call('POST', '/auth/login', {
-    body: { identifier: email, password: PASSWORD },
+    body: { email, password: PASSWORD },
   });
   if (first.body.next !== 'MFA') return first.body.accessToken as string;
   const code = /(\d{6})/.exec(lastMail('SCHOOL_MFA_CODE').text)?.[1];
@@ -194,7 +194,7 @@ describe('Atlas console (TP-15)', () => {
     expect(suspended.body.status).toBe('SUSPENDED');
     expect((await call('GET', '/me', { token })).body.code).toBe('SCHOOL_SUSPENDED');
     const login = await call('POST', '/auth/login', {
-      body: { identifier: email, password: PASSWORD },
+      body: { email, password: PASSWORD },
     });
     expect(login.body.code).toBe('INVALID_CREDENTIALS');
 

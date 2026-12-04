@@ -124,16 +124,15 @@ Booléens préfixés par `is_` ou `has_`. Instants en `TIMESTAMPTZ` suffixés `_
 
 - `NODE_ENV` (optimisations, format des logs) et `APP_STAGE` (`development`, `staging`,
   `production`) sont distincts. Les émulations dépendent d'`APP_STAGE` seulement.
-- Identité : téléphone (format E.164) ou e-mail + mot de passe (USR §2). Mot de passe de 10 à
+- Identité : e-mail + mot de passe (décision du 04/12/2026). Tout compte d'école a un e-mail ;
+  le téléphone (format E.164) est une coordonnée, jamais un identifiant. Mot de passe de 10 à
   128 caractères, haché en argon2id (`node:crypto`). Même réponse `INVALID_CREDENTIALS` pour un
-  identifiant inconnu ou un mauvais mot de passe. Un compte dans plusieurs écoles choisit son
+  e-mail inconnu ou un mauvais mot de passe. Un compte dans plusieurs écoles choisit son
   école après la connexion (`/auth/choose-school`).
 - Aucun pays par défaut (décision du 04/12/2026) : chaque école a son pays, dont découlent son
-  fuseau, sa devise et l'indicatif donné à un numéro saisi sans préfixe dans l'école. À la
-  connexion et au mot de passe oublié, l'école n'est pas encore connue : le numéro porte son
-  indicatif, sinon `PHONE_PREFIX_REQUIRED`.
+  fuseau, sa devise et l'indicatif donné à un numéro saisi sans préfixe dans l'école.
 - Personne ne choisit le mot de passe d'un autre : invitation par lien à usage unique (3 jours),
-  mot de passe oublié par lien d'1 h, sans dire si l'identifiant existe. Chaque acte est audité.
+  mot de passe oublié par lien d'1 h, sans dire si l'e-mail a un compte. Chaque acte est audité.
 - Second facteur (**hypothèse à confirmer**) : code à 6 chiffres par e-mail, exigé pour les
   comptes Atlas ; pour les comptes d'école, selon la politique de l'école (défaut : directeur et
   comptable).

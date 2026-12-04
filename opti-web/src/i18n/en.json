@@ -86,8 +86,8 @@
     "NOT_FOUND": "Item not found.",
     "INTERNAL_ERROR": "Something went wrong. Try again later.",
     "NETWORK": "Cannot reach the server.",
-    "INVALID_CREDENTIALS": "Wrong identifier or password.",
-    "PHONE_PREFIX_REQUIRED": "Type the number with the country calling code, for example +224 620 00 00 00.",
+    "INVALID_CREDENTIALS": "Wrong e-mail or password.",
+    "EMAIL_REQUIRED": "An e-mail address is needed: the account signs in with it.",
     "MFA_CODE_INVALID": "Wrong or expired code.",
     "TOO_MANY_ATTEMPTS": "Too many attempts. Try again in {{minutes}} min.",
     "LINK_INVALID": "This link has expired or was already used. Ask for a new invitation.",
@@ -245,7 +245,6 @@
     "USER_SELF_CHANGE": "Nobody changes its own roles nor its own access.",
     "LAST_DIRECTOR": "The school must keep one active director at least.",
     "USER_NOT_INVITED": "This account no longer waits for an invitation.",
-    "INVITATION_CHANNEL_REQUIRED": "An e-mail address is needed to invite this account.",
     "STAFF_SHEET_REQUIRED": "This account has no staff sheet yet: give the gender, the job title, the phone and, for a teacher, the section.",
     "CLASS_COPY_STALE": "The classes changed meanwhile: the list was read again, check it and confirm again."
   },
@@ -508,9 +507,8 @@
   },
   "login": {
     "title": "Sign in",
-    "intro": "Enter your phone or e-mail, then your password.",
-    "identifier": "Phone or e-mail",
-    "identifierHelp": "The phone with the country calling code (+224 620 00 00 00), or the e-mail.",
+    "intro": "Enter your e-mail address, then your password.",
+    "email": "E-mail address",
     "password": "Password",
     "submit": "Sign in",
     "forgot": "Forgot your password?",
@@ -530,7 +528,7 @@
   },
   "forgot": {
     "title": "Forgotten password",
-    "intro": "Give your phone or e-mail: you will receive a link to choose a new password.",
+    "intro": "Give your e-mail address: you will receive a link to choose a new password.",
     "submit": "Send the link",
     "done": "If an account matches, a link valid for 1 hour has just been sent.",
     "back": "Back to sign-in"
@@ -1998,7 +1996,7 @@
       "gender": "Gender",
       "phone": "Phone",
       "phoneInvalid": "Invalid phone number.",
-      "email": "E-mail (optional)",
+      "email": "Sign-in e-mail",
       "emailInvalid": "Invalid e-mail.",
       "neighborhood": "Neighbourhood",
       "hiredOn": "Hiring date",

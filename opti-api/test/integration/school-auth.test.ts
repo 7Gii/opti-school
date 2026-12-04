@@ -30,6 +30,7 @@ vi.mock('../../src/common/mail/mailer.js', () => ({
 const system = { actorId: SYSTEM_ACTOR_ID, actorKind: 'SYSTEM' as const };
 const PASSWORD = 'a-long-enough-password';
 const DIRECTOR = 'director@north.example.org';
+const SHARED_EMAIL = 'shared@example.org';
 const SHARED_PHONE = '+224620000042';
 let server: Server;
 let base: string;
@@ -95,15 +96,14 @@ async function open(
 /** Creates an invited account, then sets its password through the link it received. */
 async function join(
   school: SchoolContext,
-  input: { email?: string; phone?: string; roles: Parameters<typeof createUser>[1]['roles'] },
+  input: { email: string; phone?: string; roles: Parameters<typeof createUser>[1]['roles'] },
 ): Promise<string> {
   const user = await createUser(
     school,
     { firstName: 'Test', lastName: input.roles[0] ?? 'User', ...input },
     { ...system, status: 'INVITED' },
   );
-  // An account with a phone only gets its link by SMS; the test reads it from a second e-mail.
-  await sendInvitation(school, { ...user, email: user.email ?? 'sms-stand-in@example.org' });
+  await sendInvitation(school, user);
   const accepted = await call('POST', '/auth/set-password', {
     body: { token: tokenIn(lastMail('SCHOOL_INVITATION')), password: PASSWORD },
   });
@@ -112,8 +112,8 @@ async function join(
 }
 
 /** Signs in and returns the access token, going through the e-mail code when it is asked. */
-async function signIn(identifier: string, schoolId?: string): Promise<Reply> {
-  let step = await call('POST', '/auth/login', { body: { identifier, password: PASSWORD } });
+async function signIn(email: string, schoolId?: string): Promise<Reply> {
+  let step = await call('POST', '/auth/login', { body: { email, password: PASSWORD } });
   if (step.body.next === 'CHOOSE_SCHOOL')
     step = await call('POST', '/auth/choose-school', {
       body: { selectionToken: step.body.selectionToken, schoolId },
@@ -139,9 +139,13 @@ beforeAll(async () => {
   north = await open('NORTH', ['STAFF']);
   south = await open('SOUTH', []);
   directorId = await join(north, { email: DIRECTOR, roles: ['DIRECTOR'] });
-  accountantId = await join(north, { phone: SHARED_PHONE, roles: ['ACCOUNTANT'] });
+  accountantId = await join(north, {
+    email: SHARED_EMAIL,
+    phone: SHARED_PHONE,
+    roles: ['ACCOUNTANT'],
+  });
   await join(north, { email: 'teacher@north.example.org', roles: ['TEACHER'] });
-  await join(south, { phone: SHARED_PHONE, roles: ['TEACHER'] });
+  await join(south, { email: SHARED_EMAIL, phone: SHARED_PHONE, roles: ['TEACHER'] });
   await join(south, { email: 'director@south.example.org', roles: ['DIRECTOR'] });
 });
 
@@ -165,7 +169,7 @@ describe('school sign-in (TP-09)', () => {
     const token = tokenIn(lastMail('SCHOOL_INVITATION'));
 
     const before = await call('POST', '/auth/login', {
-      body: { identifier: 'new@north.example.org', password: PASSWORD },
+      body: { email: 'new@north.example.org', password: PASSWORD },
     });
     expect(before.body.code).toBe('INVALID_CREDENTIALS');
 
@@ -181,9 +185,9 @@ describe('school sign-in (TP-09)', () => {
     expect(session.body.next).toBe('SESSION');
   });
 
-  it('signs in by e-mail with the code for a director, and by phone without it for a teacher', async () => {
+  it('signs in by e-mail, with the code for a director', async () => {
     const first = await call('POST', '/auth/login', {
-      body: { identifier: DIRECTOR.toUpperCase(), password: PASSWORD },
+      body: { email: DIRECTOR.toUpperCase(), password: PASSWORD },
     });
     expect(first.body.next).toBe('MFA');
     expect(first.cookie).toBeNull();
@@ -199,19 +203,19 @@ describe('school sign-in (TP-09)', () => {
 
   it('answers the same for an unknown identifier and a wrong password', async () => {
     const unknown = await call('POST', '/auth/login', {
-      body: { identifier: '+224699999999', password: PASSWORD },
+      body: { email: 'nobody@north.example.org', password: PASSWORD },
     });
     const wrong = await call('POST', '/auth/login', {
-      body: { identifier: DIRECTOR, password: 'not-the-password' },
+      body: { email: DIRECTOR, password: 'not-the-password' },
     });
     expect(unknown.status).toBe(401);
     expect(unknown.body).toEqual(wrong.body);
   });
 
   it('sends a reset link of one use without saying whether the identifier exists', async () => {
-    const known = await call('POST', '/auth/forgot-password', { body: { identifier: DIRECTOR } });
+    const known = await call('POST', '/auth/forgot-password', { body: { email: DIRECTOR } });
     const unknown = await call('POST', '/auth/forgot-password', {
-      body: { identifier: 'nobody@example.org' },
+      body: { email: 'nobody@example.org' },
     });
     expect(known.status).toBe(204);
     expect(unknown.status).toBe(204);
@@ -235,30 +239,44 @@ describe('school sign-in (TP-09)', () => {
   });
 });
 
-describe('a phone number at sign-in carries its international prefix', () => {
-  it('asks for the prefix instead of assuming a country', async () => {
-    // No school is known yet, so no country: the number must be typed in full (04/12/2026).
+describe('sign-in by e-mail only (04/12/2026)', () => {
+  it('refuses a phone number at sign-in and for a forgotten password', async () => {
     const login = await call('POST', '/auth/login', {
-      body: { identifier: '620 00 00 42', password: PASSWORD },
+      body: { email: SHARED_PHONE, password: PASSWORD },
     });
     expect(login.status).toBe(400);
-    expect(login.body.code).toBe('PHONE_PREFIX_REQUIRED');
-    const reset = await call('POST', '/auth/forgot-password', {
-      body: { identifier: '620 00 00 42' },
-    });
+    expect(login.body.code).toBe('VALIDATION_FAILED');
+    const reset = await call('POST', '/auth/forgot-password', { body: { email: SHARED_PHONE } });
     expect(reset.status).toBe(400);
-    expect(reset.body.code).toBe('PHONE_PREFIX_REQUIRED');
   });
 
-  it('stores a number typed without prefix under the calling code of the school', async () => {
+  it('requires an e-mail for every account', async () => {
+    const director = await signIn(DIRECTOR);
+    const invite = await call('POST', '/users', {
+      token: director.body.accessToken as string,
+      body: { firstName: 'No', lastName: 'Mail', phone: '+224620000099', roles: ['TEACHER'] },
+    });
+    expect(invite.status).toBe(400);
+    expect(invite.body.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('keeps the phone as a contact, under the calling code of the school, never in the directory', async () => {
     const dakar = await open('DAKAR', [], 'SN');
     expect(dakar).toMatchObject({ countryCode: 'SN', callingCode: '221' });
-    const userId = await join(dakar, { phone: '77 123 45 67', roles: ['TEACHER'] });
+    const userId = await join(dakar, {
+      email: 'teacher@dakar.example.org',
+      phone: '77 123 45 67',
+      roles: ['TEACHER'],
+    });
     const stored = await withTenant(dakar, (db) =>
       db.query<{ phone_e164: string }>('SELECT phone_e164 FROM users WHERE user_id = $1', [userId]),
     );
     expect(stored.rows).toEqual([{ phone_e164: '+221771234567' }]);
-    const signedIn = await signIn('+221 77 123 45 67');
+    const entries = await withPublic((db) =>
+      db.query('SELECT 1 FROM login_directory WHERE user_id = $1', [userId]),
+    );
+    expect(entries.rowCount).toBe(1);
+    const signedIn = await signIn('teacher@dakar.example.org');
     expect(signedIn.body.accessToken).toBeTypeOf('string');
   });
 });
@@ -266,7 +284,7 @@ describe('a phone number at sign-in carries its international prefix', () => {
 describe('one account, two schools (TP-10)', () => {
   it('asks which school, then shows the data of that school only', async () => {
     const step = await call('POST', '/auth/login', {
-      body: { identifier: '+224 620 00 00 42', password: PASSWORD },
+      body: { email: SHARED_EMAIL, password: PASSWORD },
     });
     expect(step.body.next).toBe('CHOOSE_SCHOOL');
     expect((step.body.schools as { code: string }[]).map((school) => school.code)).toEqual([
@@ -274,7 +292,7 @@ describe('one account, two schools (TP-10)', () => {
       'SOUTH',
     ]);
 
-    const inSouth = await signIn(SHARED_PHONE, south.schoolId);
+    const inSouth = await signIn(SHARED_EMAIL, south.schoolId);
     const me = await call('GET', '/me', { token: inSouth.body.accessToken as string });
     expect(me.body).toMatchObject({ school: { code: 'SOUTH' }, roles: ['TEACHER'] });
 
@@ -287,7 +305,7 @@ describe('one account, two schools (TP-10)', () => {
 
   it('refuses a school the password did not open', async () => {
     const step = await call('POST', '/auth/login', {
-      body: { identifier: SHARED_PHONE, password: PASSWORD },
+      body: { email: SHARED_EMAIL, password: PASSWORD },
     });
     const other = await call('POST', '/auth/choose-school', {
       body: { selectionToken: step.body.selectionToken, schoolId: crypto.randomUUID() },
@@ -338,7 +356,7 @@ describe('refusal by default (TP-11)', () => {
     try {
       expect((await call('GET', '/me', { token })).body.code).toBe('SCHOOL_SUSPENDED');
       const login = await call('POST', '/auth/login', {
-        body: { identifier: 'teacher@north.example.org', password: PASSWORD },
+        body: { email: 'teacher@north.example.org', password: PASSWORD },
       });
       expect(login.body.code).toBe('INVALID_CREDENTIALS');
       expect((await call('POST', '/auth/refresh', { cookie: session.cookie })).status).toBe(401);
@@ -357,7 +375,7 @@ describe('mandates (TP-12)', () => {
 
   it('lends the permissions of a module during its period only, and never to oneself', async () => {
     const director = (await signIn(DIRECTOR)).body.accessToken as string;
-    const accountant = (await signIn(SHARED_PHONE, north.schoolId)).body.accessToken as string;
+    const accountant = (await signIn(SHARED_EMAIL, north.schoolId)).body.accessToken as string;
     const permissions = async (): Promise<string[]> =>
       (await call('GET', '/me', { token: accountant })).body.permissions as string[];
 

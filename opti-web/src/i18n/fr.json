@@ -86,8 +86,8 @@
     "NOT_FOUND": "Élément introuvable.",
     "INTERNAL_ERROR": "Une erreur est survenue. Réessayez plus tard.",
     "NETWORK": "Connexion impossible avec le serveur.",
-    "INVALID_CREDENTIALS": "Identifiant ou mot de passe incorrect.",
-    "PHONE_PREFIX_REQUIRED": "Tapez le numéro avec l'indicatif du pays, par exemple +224 620 00 00 00.",
+    "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
+    "EMAIL_REQUIRED": "Une adresse e-mail est nécessaire : c'est avec elle que le compte se connecte.",
     "MFA_CODE_INVALID": "Code incorrect ou expiré.",
     "TOO_MANY_ATTEMPTS": "Trop de tentatives. Réessayez dans {{minutes}} min.",
     "LINK_INVALID": "Ce lien a expiré ou a déjà servi. Demandez une nouvelle invitation.",
@@ -245,7 +245,6 @@
     "USER_SELF_CHANGE": "Personne ne change ses propres rôles ni son propre accès.",
     "LAST_DIRECTOR": "L'école doit garder au moins un directeur actif.",
     "USER_NOT_INVITED": "Ce compte n'attend plus d'invitation.",
-    "INVITATION_CHANNEL_REQUIRED": "Une adresse e-mail est nécessaire pour inviter ce compte.",
     "STAFF_SHEET_REQUIRED": "Ce compte n'a pas encore de fiche du personnel : renseignez le genre, le poste, le téléphone et, pour un enseignant, la section.",
     "CLASS_COPY_STALE": "Les classes ont changé entre-temps : la liste vient d'être relue, vérifiez-la puis confirmez à nouveau."
   },
@@ -508,9 +507,8 @@
   },
   "login": {
     "title": "Connexion",
-    "intro": "Entrez votre téléphone ou votre e-mail, puis votre mot de passe.",
-    "identifier": "Téléphone ou e-mail",
-    "identifierHelp": "Le téléphone avec l'indicatif du pays (+224 620 00 00 00), ou l'e-mail.",
+    "intro": "Entrez votre adresse e-mail, puis votre mot de passe.",
+    "email": "Adresse e-mail",
     "password": "Mot de passe",
     "submit": "Se connecter",
     "forgot": "Mot de passe oublié ?",
@@ -530,7 +528,7 @@
   },
   "forgot": {
     "title": "Mot de passe oublié",
-    "intro": "Indiquez votre téléphone ou votre e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.",
+    "intro": "Indiquez votre adresse e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.",
     "submit": "Envoyer le lien",
     "done": "Si un compte correspond, un lien valable 1 heure vient d'être envoyé.",
     "back": "Retour à la connexion"
@@ -1998,7 +1996,7 @@
       "gender": "Genre",
       "phone": "Téléphone",
       "phoneInvalid": "Numéro de téléphone invalide.",
-      "email": "E-mail (facultatif)",
+      "email": "E-mail de connexion",
       "emailInvalid": "E-mail invalide.",
       "neighborhood": "Quartier",
       "hiredOn": "Date d'embauche",

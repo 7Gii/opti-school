@@ -48,7 +48,8 @@ export interface StaffBody {
   jobTitle: string;
   gender: StaffGender;
   phone: string;
-  email: string | null;
+  /** Required: the account of the sheet signs in with it (decision of 04/12/2026). */
+  email: string;
   neighborhood: string | null;
   sectionId: string | null;
   payrollGroup: PayrollGroup;

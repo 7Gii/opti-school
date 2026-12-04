@@ -1,6 +1,6 @@
 ---
 name: nodejs-guidelines
-description: Conventions du backend opti-school en Node.js, Express 5 et TypeScript. Utiliser ce skill pour tout travail sur l'API, route, contrôleur, service, repository, middleware, authentification téléphone ou e-mail, sessions JWT et Redis, permissions et mandats, audit, machine à états, tâche planifiée, boîte d'envoi, Brevo (e-mail, SMS, WhatsApp), fichiers, configuration, Dockerfile de l'API, et tout accès PostgreSQL multi-tenant (withPublic, withTenant). L'invoquer même si la demande dit seulement "ajoute un endpoint" ou "corrige le reçu". Il impose les couches, le refus par défaut, l'audit sur toute mutation, les erreurs par code, la validation zod et les règles d'argent.
+description: Conventions du backend opti-school en Node.js, Express 5 et TypeScript. Utiliser ce skill pour tout travail sur l'API, route, contrôleur, service, repository, middleware, authentification par e-mail, sessions JWT et Redis, permissions et mandats, audit, machine à états, tâche planifiée, boîte d'envoi, Brevo (e-mail, SMS, WhatsApp), fichiers, configuration, Dockerfile de l'API, et tout accès PostgreSQL multi-tenant (withPublic, withTenant). L'invoquer même si la demande dit seulement "ajoute un endpoint" ou "corrige le reçu". Il impose les couches, le refus par défaut, l'audit sur toute mutation, les erreurs par code, la validation zod et les règles d'argent.
 ---
 
 # Node.js / Express guidelines opti-school

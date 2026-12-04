@@ -5,7 +5,6 @@ import { loadActor } from '../../common/auth/authenticate.js';
 import {
   type Identifier,
   identifierHash,
-  lacksCallingCode,
   normalizeIdentifier,
 } from '../../common/auth/identifier.js';
 import {
@@ -153,31 +152,25 @@ async function proceed(account: Account, context: RequestContext): Promise<Login
 }
 
 /**
- * Reads the identifier of a screen where no school is known yet: a phone number must carry its
- * international prefix, as no country is assumed (decision of 04/12/2026). Saying so reveals
- * nothing about the accounts: it is a check of the form of the text only.
+ * The identifier of a sign-in: an e-mail only, a phone number being a contact detail (decision
+ * of 04/12/2026). Anything else is answered as an unknown identifier.
  */
-function signInIdentifier(raw: string): Identifier | null {
-  if (lacksCallingCode(raw))
-    throw new AppError(
-      'PHONE_PREFIX_REQUIRED',
-      400,
-      'Phone number without its international prefix',
-    );
-  return normalizeIdentifier(raw, null);
+function signInEmail(raw: string): Identifier | null {
+  const identifier = normalizeIdentifier(raw, null);
+  return identifier?.kind === 'EMAIL' ? identifier : null;
 }
 
 /**
- * Sign-in by phone or e-mail (US-01). The directory gives the schools where the identifier has
+ * Sign-in by e-mail (US-01). The directory gives the schools where the e-mail has
  * an account; the password is checked in each. One account opens the session (or asks for the
  * code), several ask which school. Unknown identifier and wrong password answer the same.
  */
 export async function login(
-  input: { identifier: string; password: string },
+  input: { email: string; password: string },
   context: RequestContext,
 ): Promise<LoginStep> {
-  const identifier = signInIdentifier(input.identifier);
-  const subject = identifier ? identifierHash(identifier) : sha256(input.identifier.trim());
+  const identifier = signInEmail(input.email);
+  const subject = identifier ? identifierHash(identifier) : sha256(input.email.trim());
   await consumeAttempt(SCOPE, [`ip:${context.ip}`, `account:${subject}`]);
 
   const entries = identifier
@@ -287,15 +280,15 @@ export async function refresh(refreshToken: string): Promise<SchoolSession> {
 export const logout = (refreshToken: string): Promise<void> => closeSession(refreshToken);
 
 /**
- * Forgotten password: a link of 1 hour by e-mail to each active account of the identifier.
- * Never says whether the identifier exists. Accounts with a phone only get it by SMS at step 0.7.
+ * Forgotten password: a link of 1 hour by e-mail to each active account of the e-mail. Never
+ * says whether the e-mail exists. Every account has one (decision of 04/12/2026).
  */
 export async function requestPasswordReset(
-  input: { identifier: string },
+  input: { email: string },
   context: RequestContext,
 ): Promise<void> {
-  const identifier = signInIdentifier(input.identifier);
-  const subject = identifier ? identifierHash(identifier) : sha256(input.identifier.trim());
+  const identifier = signInEmail(input.email);
+  const subject = identifier ? identifierHash(identifier) : sha256(input.email.trim());
   await consumeAttempt('school-reset', [`ip:${context.ip}`, `account:${subject}`]);
   if (!identifier) return;
   const entries = await withPublic((db) => findDirectoryEntries(db, identifierHash(identifier)));

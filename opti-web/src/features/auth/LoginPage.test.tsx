@@ -14,8 +14,8 @@ const TEACHER: Me = {
   permissions: ['STUDENT_READ', 'ACADEMICS_READ'],
 };
 
-function fill(identifier: string): void {
-  fireEvent.change(screen.getByLabelText('Téléphone ou e-mail'), { target: { value: identifier } });
+function fill(email: string): void {
+  fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: email } });
   fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'a-password' } });
   fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 }
@@ -44,7 +44,7 @@ describe('LoginPage', () => {
       '/me': () => jsonReply(200, TEACHER),
     });
     render(<App />);
-    fill('+224 620 00 00 01');
+    fill('binta@example.org');
 
     expect(await screen.findByText('Bonjour Binta')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Élèves' })).toBeInTheDocument();
@@ -88,23 +88,21 @@ describe('LoginPage', () => {
     });
     render(<App />);
     fill('awa@example.org');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Identifiant ou mot de passe incorrect.',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou mot de passe incorrect.');
   });
 
-  it('asks for the calling code of a phone number typed without it', async () => {
-    mockApi({
+  it('signs in by e-mail only', async () => {
+    const calls = mockApi({
       '/auth/test-accounts': () => jsonReply(200, { items: [] }),
-      '/auth/login': () => jsonReply(400, { code: 'PHONE_PREFIX_REQUIRED' }),
+      '/auth/login': () => jsonReply(401, { code: 'INVALID_CREDENTIALS' }),
     });
     render(<App />);
-    expect(screen.getByLabelText('Téléphone ou e-mail')).toHaveAccessibleDescription(
-      "Le téléphone avec l'indicatif du pays (+224 620 00 00 00), ou l'e-mail.",
-    );
-    fill('620 00 00 01');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Tapez le numéro avec l'indicatif du pays, par exemple +224 620 00 00 00.",
-    );
+    expect(screen.getByLabelText('Adresse e-mail')).toHaveAttribute('type', 'email');
+    fill('awa@example.org');
+    await screen.findByRole('alert');
+    expect(calls.find((call) => call.path === '/auth/login')?.body).toEqual({
+      email: 'awa@example.org',
+      password: 'a-password',
+    });
   });
 });

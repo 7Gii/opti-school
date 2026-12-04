@@ -10,8 +10,10 @@ export interface Account {
   userId: string;
   firstName: string;
   lastName: string;
+  /** A contact detail only. */
   phone: string | null;
-  email: string | null;
+  /** The identifier of the account at sign-in, always there (decision of 04/12/2026). */
+  email: string;
   status: AccountStatus;
   roles: Role[];
   lastLoginAt: string | null;

@@ -5,7 +5,6 @@ import { type SchoolContext } from '../../common/auth/school-context.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { isUniqueViolation } from '../../common/errors/pg.js';
 import { record } from '../../common/audit/audit.js';
-import { canSendSms } from '../../common/messaging/sms.js';
 import { type Db, withTenant } from '../../db/tenant.js';
 import { listUsers, type SchoolUser, type UserListItem } from '../users/user.repository.js';
 import {
@@ -124,7 +123,7 @@ async function ensureSheet(
 /**
  * Invites a member of the school (US-01) and opens or links its staff sheet in the same
  * transaction. Nobody chooses the password of someone else: the account receives a link by
- * e-mail, or by SMS when it has a phone only.
+ * e-mail, its identifier at sign-in (decision of 04/12/2026).
  */
 export async function inviteUserWithSheet(
   school: SchoolContext,
@@ -132,8 +131,6 @@ export async function inviteUserWithSheet(
   input: NewUser & { sheet?: SheetDetails },
   correlationId: string,
 ): Promise<SchoolUser> {
-  if (!input.email && !canSendSms())
-    throw new AppError('INVITATION_CHANNEL_REQUIRED', 400, 'An e-mail is required to invite');
   let user: SchoolUser;
   try {
     user = await withTenant(school, async (db) => {
