@@ -167,6 +167,55 @@ describe('Classes and school years', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('creates the first level from the form of a new class, then picks it (05/12/2026)', async () => {
+    const NEW_LEVEL = '22222222-2222-4222-8222-222222222222';
+    const PRIMARY = '33333333-3333-4333-8333-333333333333';
+    const bare = [{ sectionId: PRIMARY, code: 'PRIMARY', isActive: true, levels: [] }];
+    open({
+      '/sections': () => jsonReply(200, { items: bare }),
+      '/classes': (call) =>
+        call.method === 'POST'
+          ? jsonReply(201, klass('c-3', 'CP1 A', null))
+          : jsonReply(200, { items: [], total: 0 }),
+      '/levels': () =>
+        jsonReply(201, {
+          items: [
+            {
+              ...bare[0],
+              levels: [{ levelId: NEW_LEVEL, name: 'CP1', sortOrder: 1, isActive: true }],
+            },
+          ],
+        }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Nouvelle classe' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nouvelle classe' });
+    expect(within(dialog).getByText(/l'école n'en a encore aucun/)).toBeInTheDocument();
+    // No empty list of levels: the class is asked for once its level exists.
+    expect(within(dialog).queryByRole('combobox', { name: 'Niveau' })).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('combobox', { name: 'Section' }));
+    fireEvent.mouseDown(within(dialog).getByRole('option', { name: 'Primaire' }));
+    fireEvent.change(within(dialog).getByLabelText(/Nom du niveau/), { target: { value: 'CP1' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Créer le niveau' }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.path === '/levels')).toMatchObject({
+        method: 'POST',
+        body: { sectionId: PRIMARY, name: 'CP1' },
+      }),
+    );
+
+    expect(await within(dialog).findByRole('combobox', { name: 'Niveau' })).toHaveValue('CP1');
+    fireEvent.change(within(dialog).getByLabelText('Nom de la classe'), {
+      target: { value: 'CP1 A' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Créer la classe' }));
+    await waitFor(() =>
+      expect(
+        calls.find((call) => call.method === 'POST' && call.path === '/classes'),
+      ).toMatchObject({ body: { schoolYearId: 'y-2', levelId: NEW_LEVEL, name: 'CP1 A' } }),
+    );
+  });
+
   it('lists the steps of the closing and keeps it locked while a point blocks it (TP-56)', async () => {
     open({
       '/years/y-2/closing-check': () =>

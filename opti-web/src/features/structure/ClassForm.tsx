@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -8,6 +9,7 @@ import { ErrorNote } from '../../components/ErrorNote';
 import { FormField } from '../../components/FormField';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import { authedRequest } from '../auth/session';
+import { LevelForm } from './LevelsCard';
 import { CLASSES_KEY, type SchoolClass, type Section, YEARS_KEY } from './structure-api';
 
 const classSchema = z.object({
@@ -30,7 +32,11 @@ interface ClassFormProps {
   onDone: () => void;
 }
 
-/** Adds a class to the year, or changes its level, name and capacity. */
+/**
+ * Adds a class to the year, or changes its level, name and capacity. A class belongs to a level:
+ * when the school has none yet, the form says so and creates the first one in place, and a
+ * missing level can always be added from here (decision of 05/12/2026).
+ */
 export function ClassForm({ yearId, sections, current, onDone }: ClassFormProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -67,6 +73,7 @@ export function ClassForm({ yearId, sections, current, onDone }: ClassFormProps)
       onDone();
     },
   });
+  const [isAddingLevel, setIsAddingLevel] = useState(false);
   const levels = sections
     .filter((section) => section.isActive)
     .flatMap((section) =>
@@ -79,45 +86,80 @@ export function ClassForm({ yearId, sections, current, onDone }: ClassFormProps)
         })),
     );
 
+  const hasNoLevel = levels.length === 0;
+  // A form of its own, beside the form of the class: a form never sits inside another.
+  const levelBlock =
+    hasNoLevel || isAddingLevel ? (
+      <section
+        aria-label={t('levels.add')}
+        className="flex flex-col gap-3 rounded-xl border-[1.5px] border-border bg-surface-2 p-4"
+      >
+        <p className="text-sm">
+          {hasNoLevel ? t('classes.noLevelYet') : t('classes.addLevelHelp')}
+        </p>
+        <LevelForm
+          sections={sections}
+          onDone={(levelId) => {
+            setIsAddingLevel(false);
+            if (levelId) form.setValue('levelId', levelId, { shouldValidate: true });
+          }}
+          onCancel={hasNoLevel ? undefined : () => setIsAddingLevel(false)}
+        />
+      </section>
+    ) : null;
+  if (hasNoLevel) return levelBlock;
+
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={(event) => void form.handleSubmit((input) => save.mutate(input))(event)}
-    >
-      <Controller
-        control={form.control}
-        name="levelId"
-        render={({ field, fieldState }) => (
-          <SearchableSelect
-            label={t('classes.level')}
-            options={levels}
-            value={field.value || null}
-            onChange={(value) => field.onChange(value ?? '')}
-            error={fieldState.error ? t('validation.required') : undefined}
-            required
-          />
+    <div className="flex flex-col gap-4">
+      {levelBlock}
+      <form
+        noValidate
+        className="flex flex-col gap-4"
+        onSubmit={(event) => void form.handleSubmit((input) => save.mutate(input))(event)}
+      >
+        <Controller
+          control={form.control}
+          name="levelId"
+          render={({ field, fieldState }) => (
+            <SearchableSelect
+              label={t('classes.level')}
+              options={levels}
+              value={field.value || null}
+              onChange={(value) => field.onChange(value ?? '')}
+              error={fieldState.error ? t('validation.required') : undefined}
+              required
+            />
+          )}
+        />
+        {isAddingLevel ? null : (
+          <button
+            type="button"
+            className="-mt-2 self-start text-sm text-primary underline"
+            onClick={() => setIsAddingLevel(true)}
+          >
+            {t('classes.addLevel')}
+          </button>
         )}
-      />
-      <FormField
-        label={t('classes.name')}
-        required
-        error={form.formState.errors.name}
-        {...form.register('name')}
-      />
-      <FormField
-        label={t('classes.capacity')}
-        help={t('classes.capacityHelp')}
-        inputMode="numeric"
-        error={form.formState.errors.capacity}
-        {...form.register('capacity')}
-      />
-      <ErrorNote error={save.error} />
-      <div>
-        <button type="submit" className="btn" disabled={save.isPending}>
-          {current ? t('classes.save') : t('classes.create')}
-        </button>
-      </div>
-    </form>
+        <FormField
+          label={t('classes.name')}
+          required
+          error={form.formState.errors.name}
+          {...form.register('name')}
+        />
+        <FormField
+          label={t('classes.capacity')}
+          help={t('classes.capacityHelp')}
+          inputMode="numeric"
+          error={form.formState.errors.capacity}
+          {...form.register('capacity')}
+        />
+        <ErrorNote error={save.error} />
+        <div>
+          <button type="submit" className="btn" disabled={save.isPending}>
+            {current ? t('classes.save') : t('classes.create')}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

@@ -21,16 +21,32 @@ const levelSchema = z.object({
 });
 type LevelInput = z.infer<typeof levelSchema>;
 
-function LevelForm({ sections, onDone }: { sections: Section[]; onDone: () => void }) {
+/**
+ * Creates a level of a section; also offered inside the form of a new class, which then picks
+ * the level just made (decision of 05/12/2026).
+ */
+export function LevelForm({
+  sections,
+  onDone,
+  onCancel,
+}: {
+  sections: Section[];
+  /** The level just created, found again by its section and its name (unique in the school). */
+  onDone: (levelId: string | null) => void;
+  onCancel?: () => void;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const form = useForm<LevelInput>({ resolver: zodResolver(levelSchema) });
   const create = useMutation({
     mutationFn: (level: LevelInput) =>
       authedRequest<{ items: Section[] }>('/api/v1/levels', { method: 'POST', body: level }),
-    onSuccess: (saved) => {
+    onSuccess: (saved, level) => {
       queryClient.setQueryData(SECTIONS_KEY, saved.items);
-      onDone();
+      const created = saved.items
+        .find((section) => section.sectionId === level.sectionId)
+        ?.levels.find((item) => item.name.toLowerCase() === level.name.trim().toLowerCase());
+      onDone(created?.levelId ?? null);
     },
   });
   return (
@@ -66,10 +82,15 @@ function LevelForm({ sections, onDone }: { sections: Section[]; onDone: () => vo
         {...form.register('name')}
       />
       <ErrorNote error={create.error} />
-      <div>
+      <div className="flex flex-wrap items-center gap-4">
         <button type="submit" className="btn" disabled={create.isPending}>
           {t('levels.create')}
         </button>
+        {onCancel ? (
+          <button type="button" className="text-sm text-primary underline" onClick={onCancel}>
+            {t('common.cancel')}
+          </button>
+        ) : null}
       </div>
     </form>
   );

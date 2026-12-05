@@ -792,7 +792,10 @@
       "doneFeeTypes_other": "{{count}} types de frais créés.",
       "doneSkipped_one": "{{count}} classe ignorée : elle existait déjà.",
       "doneSkipped_other": "{{count}} classes ignorées : elles existaient déjà."
-    }
+    },
+    "noLevelYet": "Une classe appartient à un niveau (par exemple CP1 ou 7e année), et l'école n'en a encore aucun. Créez le premier : il sera choisi pour la classe.",
+    "addLevel": "Le niveau manque ? Ajouter un niveau",
+    "addLevelHelp": "Le niveau est créé tout de suite, puis choisi pour la classe."
   },
   "menu": {
     "organize": "Organiser mon menu",
