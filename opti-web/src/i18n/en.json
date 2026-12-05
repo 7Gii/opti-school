@@ -716,7 +716,8 @@
     "none": "No level.",
     "of": "Levels, {{section}}",
     "levelOn": "Active level: click to withdraw it",
-    "levelOff": "Withdrawn level: click to restore it"
+    "levelOff": "Withdrawn level: click to restore it",
+    "addTo": "Add a level: {{section}}"
   },
   "classes": {
     "title": "Classes",
@@ -793,9 +794,9 @@
       "doneSkipped_one": "{{count}} class skipped: it was already there.",
       "doneSkipped_other": "{{count}} classes skipped: they were already there."
     },
-    "noLevelYet": "A class belongs to a level (for example Grade 1 or Grade 7), and the school has none yet. Create the first one: it will be chosen for the class.",
-    "addLevel": "Level missing? Add a level",
-    "addLevelHelp": "The level is created at once, then chosen for the class."
+    "section": "Section",
+    "sectionFirst": "Choose the section first",
+    "noLevelInSection": "No level in {{section}}: add it from its line in \"Sections and levels\"."
   },
   "menu": {
     "organize": "Organise my menu",

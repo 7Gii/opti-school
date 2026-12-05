@@ -21,32 +21,28 @@ const levelSchema = z.object({
 });
 type LevelInput = z.infer<typeof levelSchema>;
 
-/**
- * Creates a level of a section; also offered inside the form of a new class, which then picks
- * the level just made (decision of 05/12/2026).
- */
-export function LevelForm({
+/** Creates a level; opened from the line of a section, the section is already chosen. */
+function LevelForm({
   sections,
+  sectionId,
   onDone,
-  onCancel,
 }: {
   sections: Section[];
-  /** The level just created, found again by its section and its name (unique in the school). */
-  onDone: (levelId: string | null) => void;
-  onCancel?: () => void;
+  sectionId?: string;
+  onDone: () => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const form = useForm<LevelInput>({ resolver: zodResolver(levelSchema) });
+  const form = useForm<LevelInput>({
+    resolver: zodResolver(levelSchema),
+    defaultValues: { sectionId: sectionId ?? '', name: '' },
+  });
   const create = useMutation({
     mutationFn: (level: LevelInput) =>
       authedRequest<{ items: Section[] }>('/api/v1/levels', { method: 'POST', body: level }),
-    onSuccess: (saved, level) => {
+    onSuccess: (saved) => {
       queryClient.setQueryData(SECTIONS_KEY, saved.items);
-      const created = saved.items
-        .find((section) => section.sectionId === level.sectionId)
-        ?.levels.find((item) => item.name.toLowerCase() === level.name.trim().toLowerCase());
-      onDone(created?.levelId ?? null);
+      onDone();
     },
   });
   return (
@@ -67,7 +63,7 @@ export function LevelForm({
                 value: section.sectionId,
                 label: t(`sections.${section.code}`),
               }))}
-            value={field.value ?? null}
+            value={field.value || null}
             onChange={(value) => field.onChange(value ?? '')}
             error={fieldState.error ? t('validation.required') : undefined}
             required
@@ -82,15 +78,10 @@ export function LevelForm({
         {...form.register('name')}
       />
       <ErrorNote error={create.error} />
-      <div className="flex flex-wrap items-center gap-4">
+      <div>
         <button type="submit" className="btn" disabled={create.isPending}>
           {t('levels.create')}
         </button>
-        {onCancel ? (
-          <button type="button" className="text-sm text-primary underline" onClick={onCancel}>
-            {t('common.cancel')}
-          </button>
-        ) : null}
       </div>
     </form>
   );
@@ -102,6 +93,8 @@ export function LevelsCard() {
   const queryClient = useQueryClient();
   const sections = useSections();
   const [isAdding, setIsAdding] = useState(false);
+  // The section whose line asked for a new level (decision of 05/12/2026).
+  const [addingTo, setAddingTo] = useState<Section | null>(null);
   const change = useMutation({
     mutationFn: (target: { path: string; isActive: boolean }) =>
       authedRequest<{ items: Section[] }>(target.path, {
@@ -141,6 +134,14 @@ export function LevelsCard() {
               </StatusBadge>
               <span className="ml-auto">
                 <RowActions>
+                  {/* A level is added to a section the school teaches. */}
+                  {section.isActive ? (
+                    <RowAction
+                      icon={AddIcon}
+                      label={t('levels.addTo', { section: t(`sections.${section.code}`) })}
+                      onClick={() => setAddingTo(section)}
+                    />
+                  ) : null}
                   <RowAction
                     icon={section.isActive ? DeactivateIcon : RestoreIcon}
                     label={
@@ -190,6 +191,18 @@ export function LevelsCard() {
       {isAdding && sections.data ? (
         <Modal title={t('levels.add')} onClose={() => setIsAdding(false)}>
           <LevelForm sections={sections.data} onDone={() => setIsAdding(false)} />
+        </Modal>
+      ) : null}
+      {addingTo && sections.data ? (
+        <Modal
+          title={t('levels.addTo', { section: t(`sections.${addingTo.code}`) })}
+          onClose={() => setAddingTo(null)}
+        >
+          <LevelForm
+            sections={sections.data}
+            sectionId={addingTo.sectionId}
+            onDone={() => setAddingTo(null)}
+          />
         </Modal>
       ) : null}
     </section>

@@ -24,6 +24,8 @@ interface SearchableSelectProps {
   hideLabel?: boolean;
   /** Shows the star of a required field after the label. */
   required?: boolean;
+  /** Said when the list itself is empty, instead of "no result", such as what to do first. */
+  emptyLabel?: string;
   className?: string;
 }
 
@@ -48,6 +50,7 @@ export function SearchableSelect({
   error,
   hideLabel = false,
   required = false,
+  emptyLabel,
   className = '',
 }: SearchableSelectProps) {
   const { t } = useTranslation();
@@ -136,7 +139,9 @@ export function SearchableSelect({
             className="card absolute z-20 mt-1 max-h-60 w-full overflow-y-auto p-1 shadow-[3px_3px_0_var(--fg)]"
           >
             {choices.length === 0 ? (
-              <li className="px-3 py-2 text-sm text-fg-muted">{t('common.noResult')}</li>
+              <li className="px-3 py-2 text-sm text-fg-muted">
+                {options.length === 0 && emptyLabel ? emptyLabel : t('common.noResult')}
+              </li>
             ) : null}
             {choices.map((option, index) => {
               const isSelected = (option?.value ?? null) === value;
