@@ -47,7 +47,7 @@ healthRouter.get('/api/v1/app-info', (_req, res) => {
     emulation: emulationFor(config.APP_STAGE, config),
     // /register is the only way a school is opened, always open (decision of 04/12/2026).
     selfRegistration: {
-      // The form shows the currency a school inherits from its country before it is opened.
+      // Countries open to registration, with the currency a school inherits from its country.
       countries: knownCountries().map(({ code, currencyCode }) => ({ code, currencyCode })),
       // Cloudflare Turnstile site key (public); null when the check is off (emulation).
       captchaSiteKey: captchaSiteKey(),

@@ -19,6 +19,12 @@ function fill(label: string, value: string): void {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
+/** Chooses a country in the searchable list, as a person would: type, then pick. */
+async function chooseCountry(name: string): Promise<void> {
+  fill('Pays', name.slice(0, 3));
+  fireEvent.mouseDown(await screen.findByRole('option', { name }));
+}
+
 describe('RegisterPage', () => {
   afterEach(async () => {
     vi.unstubAllGlobals();
@@ -52,11 +58,13 @@ describe('RegisterPage', () => {
     fill("Nom de l'école", 'École du Nord');
     expect(screen.getByLabelText("Code de l'école")).toHaveValue('nord_1');
     expect(await screen.findByText('Code disponible')).toBeInTheDocument();
-    // The currency is not asked: it comes with the country, and the form says which one.
-    expect(await screen.findByText('GNF')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('radio', { name: 'Sénégal' }));
-    expect(screen.getByText('XOF')).toBeInTheDocument();
-    expect(screen.queryByText('GNF')).not.toBeInTheDocument();
+    // No country chosen in advance (no default country), and no currency shown: it follows the
+    // country.
+    expect(screen.getByRole('combobox', { name: 'Pays' })).toHaveValue('');
+    await chooseCountry('Sénégal');
+    expect(screen.getByRole('combobox', { name: 'Pays' })).toHaveValue('Sénégal');
+    expect(screen.queryByText('XOF')).not.toBeInTheDocument();
+    expect(screen.queryByText("Elle vous servira d'identifiant.")).not.toBeInTheDocument();
     fill('Prénom', 'Mariama');
     fill('Nom', 'Diallo');
     fill('Votre adresse e-mail', 'mariama@example.org');
@@ -104,12 +112,14 @@ describe('RegisterPage', () => {
     mockApi({ '/app-info': () => jsonReply(200, OPEN) });
     await router.navigate('/register');
     render(<App />);
-    await screen.findByRole('radio', { name: 'Sénégal' });
-    fireEvent.click(screen.getByRole('button', { name: 'Créer mon école' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Créer mon école' }));
     expect(screen.getByLabelText("Nom de l'école")).toHaveAccessibleDescription(
       'Au moins 2 caractères.',
     );
     expect(screen.getByLabelText('Votre adresse e-mail')).toBeInvalid();
+    expect(screen.getByRole('combobox', { name: 'Pays' })).toHaveAccessibleDescription(
+      'Champ obligatoire.',
+    );
     expect(screen.getByLabelText('Mot de passe')).toHaveAccessibleDescription(
       /Au moins 10 caractères\./,
     );
@@ -138,6 +148,7 @@ describe('RegisterPage', () => {
     render(<App />);
     fill("Nom de l'école", 'Sud');
     fill("Code de l'école", 'sud');
+    await chooseCountry('Guinée');
     fill('Prénom', 'Awa');
     fill('Nom', 'Bah');
     fill('Votre adresse e-mail', 'awa@example.org');

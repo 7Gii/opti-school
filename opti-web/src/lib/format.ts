@@ -7,16 +7,6 @@ export function countryName(code: string, locale: string): string {
   }
 }
 
-/** Name of a currency in the language of the screen, from its ISO 4217 code; empty if unknown. */
-export function currencyName(code: string, locale: string): string {
-  try {
-    const name = new Intl.DisplayNames([locale], { type: 'currency' }).of(code);
-    return name && name !== code ? name : '';
-  } catch {
-    return '';
-  }
-}
-
 export function formatDate(iso: string | null, locale: string): string | null {
   if (!iso) return null;
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(iso));

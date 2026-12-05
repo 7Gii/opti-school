@@ -3,21 +3,23 @@ import { type FormEvent, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { type CountryChoice, CountryPicker } from '../../components/CountryPicker';
 import { ErrorNote } from '../../components/ErrorNote';
 import { PublicFrame } from '../../components/PublicFrame';
+import { SearchableSelect } from '../../components/SearchableSelect';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TextField } from '../../components/TextField';
 import { Turnstile } from '../../components/Turnstile';
 import { OkIcon } from '../../icons';
 import { getJson, requestJson } from '../../lib/api';
+import { countryName } from '../../lib/format';
 import { useDebounced } from '../../lib/use-debounced';
 
 import { SCHOOL_CODE_PATTERN, suggestSchoolCode, toSchoolCode } from './school-code';
 
 interface AppInfo {
   selfRegistration?: {
-    countries: CountryChoice[];
+    /** Countries open to registration, by ISO 3166-1 alpha-2 code. */
+    countries: { code: string }[];
     /** Cloudflare Turnstile site key; null when the check is off (emulation captchaOptional). */
     captchaSiteKey?: string | null;
   };
@@ -37,7 +39,7 @@ const CAPTCHA_ACTION = 'register';
 
 /** Public page where a school opens its own space (US-55). */
 export function RegisterPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const info = useQuery({
     queryKey: ['app-info'],
     queryFn: () => getJson<AppInfo>('/api/v1/app-info'),
@@ -66,8 +68,12 @@ export function RegisterPage() {
   }, []);
   const markCaptchaDown = useCallback(() => setIsCaptchaDown(true), []);
 
-  const countries = info.data?.selfRegistration?.countries ?? [];
-  const country = countryCode ?? countries[0]?.code ?? '';
+  // A searchable list (ui-ux.md rule 3), with no country chosen in advance: there is no default
+  // country (decision of 04/12/2026). The currency follows the country, it is not shown here.
+  const countryOptions = (info.data?.selfRegistration?.countries ?? [])
+    .map(({ code: value }) => ({ value, label: countryName(value, i18n.language) }))
+    .sort((a, b) => a.label.localeCompare(b.label, i18n.language));
+  const country = countryCode ?? '';
   const settledCode = useDebounced(code, 400);
   const codeIsValid = SCHOOL_CODE_PATTERN.test(code);
   const availability = useQuery({
@@ -187,18 +193,15 @@ export function RegisterPage() {
             ) : null}
           </div>
         </div>
-        <CountryPicker
+        <SearchableSelect
           label={t('register.country')}
-          countries={countries}
-          value={country}
+          options={countryOptions}
+          value={countryCode}
           onChange={setCountryCode}
+          placeholder={t('register.countryPlaceholder')}
+          error={shown('country') ?? undefined}
           required
         />
-        {shown('country') ? (
-          <p role="alert" className="-mt-3 text-xs font-medium text-danger">
-            {shown('country')}
-          </p>
-        ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             label={t('register.firstName')}
@@ -221,7 +224,6 @@ export function RegisterPage() {
         </div>
         <TextField
           label={t('register.email')}
-          help={t('register.emailHelp')}
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
