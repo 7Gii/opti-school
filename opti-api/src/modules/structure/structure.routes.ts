@@ -12,7 +12,7 @@ import {
   updateClass,
   updateLevel,
 } from './class.service.js';
-import { copyClasses, previewClassCopy } from './class-copy.service.js';
+import { copyClasses, duplicateClass, previewClassCopy } from './class-copy.service.js';
 import { closeYear, closingCheck } from './year-closing.service.js';
 import { changeYearStatus, createYear, listYears } from './year.service.js';
 
@@ -42,6 +42,7 @@ const classBody = z.object({
   name,
   capacity: capacity.optional(),
 });
+const duplicateBody = z.object({ name, capacity: capacity.optional() });
 const classChange = z
   .object({
     levelId: z.uuid().optional(),
@@ -185,6 +186,23 @@ structureRouter.post('/classes', ...manage, async (req, res) => {
     req.correlationId,
   );
   res.status(201).json(saved);
+});
+
+// A copy of a class within its year: level, capacity, subjects and fees (decision of 05/12/2026).
+structureRouter.post('/classes/:classId/duplicate', ...manage, async (req, res) => {
+  if (!req.school || !req.actor) throw new AppError('UNAUTHENTICATED', 401);
+  const classId = z.uuid().parse(req.params.classId);
+  res
+    .status(201)
+    .json(
+      await duplicateClass(
+        req.school,
+        req.actor,
+        classId,
+        duplicateBody.parse(req.body),
+        req.correlationId,
+      ),
+    );
 });
 
 structureRouter.patch('/classes/:classId', ...manage, async (req, res) => {

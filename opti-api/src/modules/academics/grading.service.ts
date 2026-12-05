@@ -682,7 +682,13 @@ export async function lockedSections(db: Db, schoolYearId: string): Promise<Set<
 export async function copyClassSubjects(
   db: Db,
   actor: Actor,
-  target: { classId: string; schoolYearId: string; copiedFromClassId: string },
+  target: {
+    classId: string;
+    schoolYearId: string;
+    copiedFromClassId: string;
+    /** A duplicate of a class of the same year, rather than a class of the previous year. */
+    isSameYear?: boolean;
+  },
   items: SubjectLine[],
   correlationId: string,
 ): Promise<void> {
@@ -699,7 +705,9 @@ export async function copyClassSubjects(
     action: 'CONFIG_PUBLISH',
     entity: 'class_subjects',
     entityId: target.classId,
-    description: 'Subjects and coefficients of a class copied from a previous school year',
+    description: target.isSameYear
+      ? 'Subjects and coefficients of a class copied from a class of the same year'
+      : 'Subjects and coefficients of a class copied from a previous school year',
     afterState: { items, copiedFromClassId: target.copiedFromClassId },
   });
 }

@@ -8,19 +8,15 @@ import { ErrorNote } from '../../components/ErrorNote';
 import { FormField } from '../../components/FormField';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import { authedRequest } from '../auth/session';
+import { capacityBody, capacityField, classNameField } from './class-fields';
 import { CLASSES_KEY, type SchoolClass, type Section, YEARS_KEY } from './structure-api';
 
 const classSchema = z.object({
   // Chosen first, it narrows the levels; the API needs the level only.
   sectionId: z.string().min(1, 'required'),
   levelId: z.uuid('required'),
-  name: z.string().trim().min(1, 'required').max(60, 'tooLong'),
-  // An empty field is a class without a set capacity.
-  capacity: z
-    .string()
-    .trim()
-    .regex(/^([1-9][0-9]{0,2})?$/, 'positiveInteger')
-    .refine((value) => value === '' || Number(value) <= 500, 'positiveInteger'),
+  name: classNameField,
+  capacity: capacityField,
 });
 type ClassInput = z.infer<typeof classSchema>;
 
@@ -53,7 +49,7 @@ export function ClassForm({ yearId, sections, current, onDone }: ClassFormProps)
       const body = {
         levelId: input.levelId,
         name: input.name,
-        capacity: input.capacity === '' ? null : Number(input.capacity),
+        capacity: capacityBody(input.capacity),
       };
       return current
         ? authedRequest<SchoolClass>(`/api/v1/classes/${current.classId}`, {

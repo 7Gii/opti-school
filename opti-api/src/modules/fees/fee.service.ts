@@ -665,7 +665,13 @@ export async function feeLinesOfClasses(
 export async function copyClassFeeLines(
   db: Db,
   actor: Actor,
-  target: { classId: string; schoolYearId: string; copiedFromClassId: string },
+  target: {
+    classId: string;
+    schoolYearId: string;
+    copiedFromClassId: string;
+    /** A duplicate of a class of the same year, rather than a class of the previous year. */
+    isSameYear?: boolean;
+  },
   lines: FeeLine[],
   mapping: Map<string, string>,
   correlationId: string,
@@ -696,7 +702,9 @@ export async function copyClassFeeLines(
       action: 'UPDATE',
       entity: 'class_fees',
       entityId: target.classId,
-      description: 'Fees of the class copied from a previous school year',
+      description: target.isSameYear
+        ? 'Fees of the class copied from a class of the same year'
+        : 'Fees of the class copied from a previous school year',
       afterState: { ...amounts, copiedFromClassId: target.copiedFromClassId },
     });
   return count;

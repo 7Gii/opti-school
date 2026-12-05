@@ -41,11 +41,12 @@ beforeAll(async () => {
     await h.call('POST', '/levels', DIRECTOR, { sectionId: h.id('section'), name: 'CE1' })
   ).body.items as { levels: { levelId: string; name: string }[] }[];
   const ce1 = levels.flatMap((section) => section.levels).find((level) => level.name === 'CE1');
-  await h.call('POST', '/classes', DIRECTOR, {
+  const ce1Class = await h.call('POST', '/classes', DIRECTOR, {
     schoolYearId: h.id('year'),
     levelId: ce1?.levelId,
     name: 'CE1 A',
   });
+  h.ids['class:CE1 A'] = ce1Class.body.classId as string;
   await h.call('PATCH', `/levels/${ce1?.levelId ?? ''}`, DIRECTOR, { isActive: false });
 
   // Fees of the first year: due dates, a reminder and a penalty.
@@ -275,5 +276,101 @@ describe('TP-59 copy of the classes of the previous year', () => {
       line.state,
     ]);
     expect(states).toContainEqual(['CP A', 'ALREADY_PRESENT']);
+  });
+});
+
+describe('TP-61 duplicate of a class within its year', () => {
+  const duplicate = (className: string, body: object, who = DIRECTOR) =>
+    h.call('POST', `/classes/${h.id(`class:${className}`)}/duplicate`, who, body);
+
+  it('copies the level, the capacity, the subjects and the fees, never the students', async () => {
+    await h.student(DIRECTOR, 'Aminata', 'CP A', '+224620000101');
+    const done = await duplicate('CP A', { name: '  CP D ' });
+    expect(done.status).toBe(201);
+    expect(done.body).toMatchObject({ name: 'CP D', subjectCount: 2, feeCount: 4 });
+    const classId = done.body.classId as string;
+
+    const facts = await h.db('CPY', async (db) => {
+      const created = await db.query<{
+        school_year_id: string;
+        level_id: string;
+        capacity: number | null;
+      }>('SELECT school_year_id, level_id, capacity FROM classes WHERE class_id = $1', [classId]);
+      const subjects = await db.query<{ subject_id: string; coefficient: string }>(
+        `SELECT subject_id, coefficient::text AS coefficient FROM class_subjects
+          WHERE class_id = $1 AND is_active ORDER BY coefficient DESC`,
+        [classId],
+      );
+      const fees = await db.query<{ name: string; amount: string }>(
+        `SELECT ft.name, cf.amount::text AS amount FROM class_fees cf
+           JOIN fee_types ft ON ft.fee_type_id = cf.fee_type_id
+          WHERE cf.class_id = $1 AND cf.is_active ORDER BY ft.name`,
+        [classId],
+      );
+      const enrollments = await db.query<{ count: number }>(
+        'SELECT count(*)::int AS count FROM enrollments WHERE class_id = $1',
+        [classId],
+      );
+      const audit = await db.query<{ entity: string; entity_id: string }>(
+        `SELECT entity, entity_id FROM audit_logs
+          WHERE description LIKE '%from a class of the same year' ORDER BY entity`,
+      );
+      return { created: created.rows[0], subjects, fees, enrollments, audit };
+    });
+    expect(facts.created).toEqual({
+      school_year_id: h.id('year'),
+      level_id: h.id('level'),
+      capacity: 35,
+    });
+    expect(facts.subjects.rows).toEqual([
+      { subject_id: h.id('subject:Calcul'), coefficient: '2.00' },
+      { subject_id: h.id('subject:Lecture'), coefficient: '1.00' },
+    ]);
+    expect(facts.fees.rows).toEqual([
+      { name: 'Assurance', amount: '20000.00' },
+      { name: 'Tranche 1', amount: '100000.00' },
+      { name: 'Tranche 2', amount: '80000.00' },
+      { name: 'Tranche 3', amount: '50000.00' },
+    ]);
+    expect(facts.enrollments.rows[0]?.count).toBe(0);
+    expect(facts.audit.rows).toEqual([
+      { entity: 'class_fees', entity_id: classId },
+      { entity: 'class_subjects', entity_id: classId },
+      { entity: 'classes', entity_id: classId },
+    ]);
+  });
+
+  it('takes the capacity given, even none', async () => {
+    const done = await duplicate('CP A', { name: 'CP E', capacity: null });
+    expect(done.status).toBe(201);
+    const capacity = await h.db('CPY', (db) =>
+      db.query<{ capacity: number | null }>('SELECT capacity FROM classes WHERE class_id = $1', [
+        done.body.classId as string,
+      ]),
+    );
+    expect(capacity.rows[0]?.capacity).toBeNull();
+  });
+
+  it('refuses a name taken, a level switched off and an unknown class', async () => {
+    const taken = await duplicate('CP A', { name: 'cp b' });
+    expect(taken.status).toBe(409);
+    expect(taken.body.code).toBe('CLASS_EXISTS');
+    const inactive = await duplicate('CE1 A', { name: 'CE1 B' });
+    expect(inactive.status).toBe(409);
+    expect(inactive.body.code).toBe('LEVEL_INACTIVE');
+    const unknown = await h.call('POST', `/classes/${randomUUID()}/duplicate`, DIRECTOR, {
+      name: 'CP Z',
+    });
+    expect(unknown.status).toBe(404);
+    expect((await duplicate('CP A', { name: '' })).status).toBe(400);
+  });
+
+  it('is kept to whoever manages the settings', async () => {
+    expect((await duplicate('CP A', { name: 'CP F' }, ACCOUNTANT)).status).toBe(403);
+    expect((await duplicate('CP A', { name: 'CP F' }, TEACHER)).status).toBe(403);
+    const count = await h.db('CPY', (db) =>
+      db.query<{ count: number }>("SELECT count(*)::int AS count FROM classes WHERE name = 'CP F'"),
+    );
+    expect(count.rows[0]?.count).toBe(0);
   });
 });

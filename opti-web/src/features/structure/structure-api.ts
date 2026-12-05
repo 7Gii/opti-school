@@ -99,6 +99,31 @@ export function fetchClasses(
   return authedRequest(`/api/v1/classes?${params.toString()}`);
 }
 
+/**
+ * Names of the classes of a year matching a search, withdrawn ones included: a withdrawn class
+ * keeps its name, so a new class cannot take it.
+ */
+export async function fetchClassNames(yearId: string, search: string): Promise<string[]> {
+  const params = new URLSearchParams({ yearId, search, pageSize: '100', includeInactive: 'true' });
+  const page = await authedRequest<{ items: SchoolClass[] }>(
+    `/api/v1/classes?${params.toString()}`,
+  );
+  return page.items.map((item) => item.name);
+}
+
+export interface ClassDuplicate {
+  classId: string;
+  name: string;
+  subjectCount: number;
+  feeCount: number;
+}
+
+export const duplicateClass = (
+  classId: string,
+  body: { name: string; capacity: number | null },
+): Promise<ClassDuplicate> =>
+  authedRequest(`/api/v1/classes/${classId}/duplicate`, { method: 'POST', body });
+
 /** The year just before a year, the source of a copy of its classes; null for the first year. */
 export function previousYear(years: SchoolYear[], year: SchoolYear): SchoolYear | null {
   // The filter gives a new array, so sorting it leaves the list of the query untouched.

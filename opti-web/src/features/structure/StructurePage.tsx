@@ -11,6 +11,7 @@ import { EmptyState } from '../../components/States';
 import { AddIcon, CopyIcon, DeactivateIcon, EditIcon } from '../../icons';
 import { authedRequest, hasPermission, useSession } from '../auth/session';
 import { ClassCopyForm } from './ClassCopyForm';
+import { ClassDuplicateForm } from './ClassDuplicateForm';
 import { ClassForm } from './ClassForm';
 import { LevelsCard } from './LevelsCard';
 import {
@@ -40,6 +41,7 @@ export function StructurePage() {
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [editing, setEditing] = useState<SchoolClass | 'new' | null>(null);
   const [isCopying, setIsCopying] = useState(false);
+  const [duplicating, setDuplicating] = useState<SchoolClass | null>(null);
   const isWritable = canManage && year !== null && year.status !== 'CLOSED';
   // The classes of the year before can be copied into a year still writable.
   const source = isWritable && year && years.data ? previousYear(years.data, year) : null;
@@ -101,6 +103,11 @@ export function StructurePage() {
                     icon={EditIcon}
                     label={t('classes.edit', { name: row.name })}
                     onClick={() => setEditing(row)}
+                  />
+                  <RowAction
+                    icon={CopyIcon}
+                    label={t('classes.duplicateNamed', { name: row.name })}
+                    onClick={() => setDuplicating(row)}
                   />
                   <RowAction
                     icon={DeactivateIcon}
@@ -213,6 +220,15 @@ export function StructurePage() {
             current={editing === 'new' ? undefined : editing}
             onDone={() => setEditing(null)}
           />
+        </Modal>
+      ) : null}
+
+      {duplicating ? (
+        <Modal
+          title={t('classes.duplicate.title', { name: duplicating.name })}
+          onClose={() => setDuplicating(null)}
+        >
+          <ClassDuplicateForm source={duplicating} onDone={() => setDuplicating(null)} />
         </Modal>
       ) : null}
     </div>

@@ -25,6 +25,7 @@ absent est ajouté ici avant d'être codé.
 | Type de frais | `fee_type` | |
 | Frais d'une classe | `class_fee` | |
 | Recopie des classes d'une année à l'autre | `class_copy`, route `/years/:yearId/class-copy` | sur confirmation, classe par classe |
+| Duplication d'une classe | `duplicateClass`, route `/classes/:classId/duplicate` | dans la même année, sans les élèves |
 | Échéance | `installment` | |
 | Remise, exemption | `waiver` | |
 | Prorata | `prorata_type`, remise `waiver` de type `PRORATA` | taux = part due |

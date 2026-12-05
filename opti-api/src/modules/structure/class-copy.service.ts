@@ -310,3 +310,103 @@ export async function copyClasses(
     throw error;
   }
 }
+
+export interface ClassDuplicate {
+  classId: string;
+  name: string;
+  subjectCount: number;
+  feeCount: number;
+}
+
+/**
+ * Duplicates a class within its own year (decision of 05/12/2026): same level and capacity
+ * unless another is given, its subjects with their coefficients and its grid of fees, as the copy
+ * from the previous year does. Neither students nor teachers follow. Subjects need
+ * ACADEMICS_MANAGE and a section whose periods are not frozen, fees need FEE_MANAGE; without
+ * them, the class is duplicated alone. One transaction, under the lock of the year.
+ */
+export async function duplicateClass(
+  school: SchoolContext,
+  actor: Actor,
+  sourceClassId: string,
+  input: { name: string; capacity?: number | null },
+  correlationId: string,
+): Promise<ClassDuplicate> {
+  try {
+    return await withTenant(school, async (db) => {
+      const found = await db.query<{
+        school_year_id: string;
+        level_id: string;
+        section_id: string;
+        capacity: number | null;
+        is_usable: boolean;
+      }>(
+        `SELECT c.school_year_id, c.level_id, l.section_id, c.capacity,
+                l.is_active AND s.is_active AS is_usable
+           FROM classes c
+           JOIN levels l ON l.level_id = c.level_id
+           JOIN sections s ON s.section_id = l.section_id
+          WHERE c.class_id = $1 AND c.is_active`,
+        [sourceClassId],
+      );
+      const source = found.rows[0];
+      if (!source) throw notFound();
+      await findTarget(db, source.school_year_id, true);
+      if (!source.is_usable) throw new AppError('LEVEL_INACTIVE', 409, 'The level is switched off');
+
+      const name = input.name.trim();
+      const capacity = input.capacity === undefined ? source.capacity : input.capacity;
+      const inserted = await db.query<{ class_id: string }>(
+        `INSERT INTO classes (school_year_id, level_id, name, capacity, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, $5, $5) RETURNING class_id`,
+        [source.school_year_id, source.level_id, name, capacity, actor.userId],
+      );
+      const classId = inserted.rows[0]?.class_id ?? '';
+      await record(db, {
+        action: 'CREATE',
+        entity: 'classes',
+        entityId: classId,
+        actorId: actor.userId,
+        actorKind: 'SCHOOL_USER',
+        dataClass: 'D1_OPERATIONAL',
+        description: 'Class duplicated from a class of the same year',
+        afterState: {
+          schoolYearId: source.school_year_id,
+          levelId: source.level_id,
+          name,
+          capacity,
+          copiedFromClassId: sourceClassId,
+        },
+        correlationId,
+      });
+
+      const target = {
+        classId,
+        schoolYearId: source.school_year_id,
+        copiedFromClassId: sourceClassId,
+        isSameYear: true,
+      };
+      let subjectCount = 0;
+      if (
+        decide(actor, 'ACADEMICS_MANAGE').allowed &&
+        !(await lockedSections(db, source.school_year_id)).has(source.section_id)
+      ) {
+        const subjects = (await subjectsOfClasses(db, [sourceClassId])).get(sourceClassId) ?? [];
+        await copyClassSubjects(db, actor, target, subjects, correlationId);
+        subjectCount = subjects.length;
+      }
+      let feeCount = 0;
+      if (decide(actor, 'FEE_MANAGE').allowed) {
+        const fees = (await feeLinesOfClasses(db, [sourceClassId])).get(sourceClassId) ?? [];
+        // Same year, same fee types: each one maps onto itself.
+        const mapping = new Map(fees.map((line) => [line.feeTypeId, line.feeTypeId]));
+        feeCount = await copyClassFeeLines(db, actor, target, fees, mapping, correlationId);
+      }
+      return { classId, name, subjectCount, feeCount };
+    });
+  } catch (error) {
+    if (isUniqueViolation(error))
+      throw new AppError('CLASS_EXISTS', 409, 'A class of this year has this name');
+    throw error;
+  }
+}

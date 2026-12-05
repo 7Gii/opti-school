@@ -150,6 +150,11 @@ coefficients, et la grille de frais. Les enseignants, la cantine et les élèves
 Réalisation : `GET /years/:yearId/class-copy` (aperçu) et `POST /years/:yearId/class-copy`
 (`{ sourceYearId, classIds }`), `class-copy.service.ts`. Recette : TP-59 (fait 01/12/2026).
 
+Complément du 05/12/2026 (demande de Gii) : « Dupliquer <classe> » sur chaque ligne de la liste
+crée dans la même année une classe du même niveau, avec sa capacité, ses matières et leurs
+coefficients et sa grille de frais, sans élèves ni enseignants ; nom proposé (7e A donne 7e B).
+`POST /classes/:classId/duplicate`. Recette : TP-61 (fait 05/12/2026).
+
 ## Préalables à lever
 
 | Sujet | Bloque | Responsable |

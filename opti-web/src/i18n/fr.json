@@ -796,7 +796,17 @@
     },
     "section": "Section",
     "sectionFirst": "Choisissez d'abord la section",
-    "noLevelInSection": "Aucun niveau en {{section}} : ajoutez-le depuis sa ligne dans « Sections et niveaux »."
+    "noLevelInSection": "Aucun niveau en {{section}} : ajoutez-le depuis sa ligne dans « Sections et niveaux ».",
+    "duplicateNamed": "Dupliquer {{name}}",
+    "duplicate": {
+      "title": "Dupliquer {{name}}",
+      "intro": "La nouvelle classe reprend de {{name}} : {{keeps}}. Les élèves ne sont pas repris ; les enseignants s'affectent ensuite.",
+      "keepsLevel": "le niveau {{level}} ({{section}})",
+      "keepsSubjects": "les matières et leurs coefficients",
+      "keepsFees": "la grille de frais",
+      "submit": "Dupliquer la classe",
+      "done": "{{name}} est créée, avec {{subjects}} et {{fees}}."
+    }
   },
   "menu": {
     "organize": "Organiser mon menu",

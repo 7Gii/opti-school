@@ -207,6 +207,65 @@ describe('Classes and school years', () => {
     );
   });
 
+  it('duplicates a class with a free name proposed, its level, subjects and fees (TP-61)', async () => {
+    signedInAs({
+      ...DIRECTOR,
+      permissions: [...DIRECTOR.permissions, 'ACADEMICS_MANAGE', 'FEE_MANAGE'],
+    });
+    open({
+      // 7e C is withdrawn: it keeps its name, so the next free one is 7e D.
+      '/classes': (call) =>
+        jsonReply(200, {
+          items:
+            call.query.includeInactive === 'true'
+              ? [...CLASSES, { ...klass('c-9', '7e C', null), isActive: false }]
+              : CLASSES,
+          total: 60,
+        }),
+      '/classes/c-1/duplicate': () =>
+        jsonReply(201, { classId: 'c-4', name: '7e D', subjectCount: 2, feeCount: 3 }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Dupliquer 7e A' }));
+    const dialog = screen.getByRole('dialog', { name: 'Dupliquer 7e A' });
+    expect(await within(dialog).findByLabelText('Nom de la classe')).toHaveValue('7e D');
+    expect(within(dialog).getByLabelText('Capacité')).toHaveValue('45');
+    expect(
+      within(dialog).getByText(
+        /reprend de 7e A : le niveau 7e année \(Collège\), les matières et leurs coefficients et la grille de frais\. Les élèves ne sont pas repris/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      calls.find((call) => call.path === '/classes' && call.query.includeInactive === 'true'),
+    ).toMatchObject({ query: { yearId: 'y-2', search: '7e' } });
+
+    fireEvent.change(within(dialog).getByLabelText('Capacité'), { target: { value: '' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Dupliquer la classe' }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.method === 'POST')).toMatchObject({
+        path: '/classes/c-1/duplicate',
+        body: { name: '7e D', capacity: null },
+      }),
+    );
+    expect(await within(dialog).findByRole('status')).toHaveTextContent(
+      '7e D est créée, avec 2 matières et 3 frais.',
+    );
+  });
+
+  it('says what a duplicate keeps without the rights on subjects and fees', async () => {
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Dupliquer 7e B' }));
+    const dialog = screen.getByRole('dialog', { name: 'Dupliquer 7e B' });
+    expect(await within(dialog).findByLabelText('Nom de la classe')).toHaveValue('7e C');
+    expect(within(dialog).getByLabelText('Capacité')).toHaveValue('');
+    expect(
+      within(dialog).getByText(/reprend de 7e B : le niveau 7e année \(Collège\)\. Les élèves/),
+    ).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText('Nom de la classe'), { target: { value: ' ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Dupliquer la classe' }));
+    expect(await within(dialog).findByText('Ce champ est obligatoire.')).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
   it('lists the steps of the closing and keeps it locked while a point blocks it (TP-56)', async () => {
     open({
       '/years/y-2/closing-check': () =>

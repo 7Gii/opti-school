@@ -350,6 +350,16 @@ le verrou de l'année cible (`FOR UPDATE`, qui écarte les créations concurrent
 source qui n'est plus l'année précédente (`CLASS_COPY_STALE`) ou une classe hors de cette source
 (`CLASS_UNKNOWN`), puis crée dans la même transaction les types de frais, les classes, leurs
 matières et leur grille, chacun avec son audit (`copiedFromClassId`, `copiedFromFeeTypeId`).
+
+Duplication d'une classe dans son année (05/12/2026, `duplicateClass` dans
+`class-copy.service.ts`, `SCHOOL_SETTINGS_MANAGE`) : `POST /classes/:classId/duplicate`
+(`{ name, capacity? }`, capacité de la source si absente) crée sous le verrou de l'année (`FOR
+UPDATE`, année clôturée refusée) une classe du même niveau, puis lui recopie les matières et leurs
+coefficients (`ACADEMICS_MANAGE`, hors section dont une période est clôturée) et la grille de frais
+sur les mêmes types de frais (`FEE_MANAGE`), avec les mêmes fonctions et le même audit que la
+recopie (`copiedFromClassId`, description « same year »). Ni élèves ni enseignants. Réponse
+`{ classId, name, subjectCount, feeCount }` ; `CLASS_EXISTS`, `LEVEL_INACTIVE`, 404 pour une classe
+inconnue ou retirée.
 Réponse `{ created, skipped, feeTypesCreated }`.
 
 Modèle de toute liste (US-04), posé par `GET /classes` : `search`, `sort`, `direction`, `page`,

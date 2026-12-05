@@ -796,7 +796,17 @@
     },
     "section": "Section",
     "sectionFirst": "Choose the section first",
-    "noLevelInSection": "No level in {{section}}: add it from its line in \"Sections and levels\"."
+    "noLevelInSection": "No level in {{section}}: add it from its line in \"Sections and levels\".",
+    "duplicateNamed": "Duplicate {{name}}",
+    "duplicate": {
+      "title": "Duplicate {{name}}",
+      "intro": "The new class takes from {{name}}: {{keeps}}. Students are not taken along; teachers are assigned afterwards.",
+      "keepsLevel": "the level {{level}} ({{section}})",
+      "keepsSubjects": "the subjects and their coefficients",
+      "keepsFees": "the fee grid",
+      "submit": "Duplicate the class",
+      "done": "{{name}} is created, with {{subjects}} and {{fees}}."
+    }
   },
   "menu": {
     "organize": "Organise my menu",
