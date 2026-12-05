@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate } from 'react-router';
+import { Link, Navigate } from 'react-router';
 
 import { ErrorNote } from '../../components/ErrorNote';
 import { PublicFrame } from '../../components/PublicFrame';
@@ -121,7 +121,11 @@ export function AtlasLoginPage() {
               <button type="button" className="text-sm text-primary underline" onClick={restart}>
                 {t('atlas.login.restart')}
               </button>
-            ) : null}
+            ) : (
+              <Link to="/atlas/forgot-password" className="text-sm text-primary underline">
+                {t('login.forgot')}
+              </Link>
+            )}
           </div>
         </form>
 

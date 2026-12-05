@@ -12,7 +12,8 @@ import { closeRedis, redis } from '../../src/common/redis.js';
 import { resetBreakers } from '../../src/common/storage/breaker.js';
 import { migrateAll } from '../../src/db/migrate.js';
 import { closePool } from '../../src/db/pool.js';
-import { withTenant } from '../../src/db/tenant.js';
+import { withPublic, withTenant } from '../../src/db/tenant.js';
+import { ensureTestPlatformUser } from '../../src/modules/atlas-auth/atlas-auth.service.js';
 import { checkStorage } from '../../src/modules/files/storage-check.js';
 import { provisionSchool } from '../../src/modules/schools/provisioning.service.js';
 import { createUser } from '../../src/modules/users/user.service.js';
@@ -252,9 +253,16 @@ describe('storage check and consumption (TP-14)', () => {
     expect(await usage.json()).toEqual({ usedBytes: PNG.length, fileCount: 1 });
     expect((await get('/files/usage', tokens['east:ACCOUNTANT'])).status).toBe(403);
 
+    // Atlas routes check the account behind the token: the test operator of the seed.
+    await ensureTestPlatformUser();
+    const operator = await withPublic((db) =>
+      db.query<{ platform_user_id: string }>(
+        "SELECT platform_user_id FROM platform_users WHERE email = 'atlas@opti.test'",
+      ),
+    );
     const atlas = await signAccessToken({
       kind: 'PLATFORM_USER',
-      userId: crypto.randomUUID(),
+      userId: operator.rows[0]?.platform_user_id ?? '',
       schoolId: null,
     });
     const report = (await (await get('/atlas/storage', atlas)).json()) as {

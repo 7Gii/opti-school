@@ -64,11 +64,26 @@ Voir `rules.md` §6 et §12. Briques communes (`common/auth/`, faites à l'étap
 
 Routes Atlas (`modules/atlas-auth`, préfixe `/api/v1/atlas`) : `POST /auth/login` (mot de passe,
 renvoie `mfaRequired` et `challengeId`), `POST /auth/mfa/verify`, `POST /auth/refresh`,
-`POST /auth/logout`, `POST /auth/invitation/accept`, `GET /me` ; sous l'émulation `testAccounts`
+`POST /auth/logout`, `POST /auth/invitation/accept`, `POST /auth/forgot-password` (même 204 que
+l'adresse ait un compte ou non, lien de 1 heure à un compte actif), `POST /auth/reset-password`
+(lien à usage unique, ferme toutes les sessions), `GET /me` ; sous l'émulation `testAccounts`
 seulement : `GET /auth/test-accounts`, `POST /auth/test-login`. Le refresh token ne voyage que
 dans le cookie `opti_atlas_refresh` (`HttpOnly`, `SameSite=Strict`, chemin `/api/v1/atlas/auth`).
-Un opérateur se crée par `admin-cli create-platform-user` : il reçoit un lien de 3 jours et
-choisit lui-même son mot de passe.
+`requirePlatformUser` relit le compte à chaque requête : un opérateur désactivé est refusé tout
+de suite (401), sans attendre la fin de son jeton de 15 minutes.
+
+Opérateurs (décision du 05/12/2026, `modules/atlas-auth/operators.*`) : `GET /operators`,
+`POST /operators` (invitation, lien de 3 jours), `POST /operators/:platformUserId/invitation`
+(compte `INVITED` seulement), `POST /operators/:platformUserId/disable` et `/enable` (retour à
+`ACTIVE`, ou `INVITED` sans mot de passe). Personne ne change son propre accès
+(`OPERATOR_SELF_CHANGE`) ; la plateforme garde toujours un opérateur actif (`LAST_OPERATOR`,
+sous verrou) ; une désactivation ferme les sessions ; un lien d'invitation ne rend jamais un
+compte désactivé. Le premier opérateur d'une installation vient des variables
+`ATLAS_BOOTSTRAP_*` (`bootstrap.service.ts`, au démarrage après les migrations, sous verrou
+consultatif) : tant qu'aucun opérateur réel (hors `@opti.test`) n'existe, le compte est créé
+`INVITED` et reçoit son lien ; tant qu'il n'a pas choisi son mot de passe, chaque démarrage
+renvoie un lien ; ensuite les variables sont ignorées. `admin-cli create-platform-user` reste
+disponible.
 
 Comptes d'école (étape 0.4) :
 
@@ -452,6 +467,7 @@ flottant. Web : `features/fees`, `features/payments` (`/payments`, `/payments/re
 | `BREVO_API_KEY`, `BREVO_FROM`, `BREVO_SMS_SENDER`, `BREVO_WHATSAPP_SENDER`, `BREVO_WHATSAPP_TEMPLATE_IDS` | aucun | messages |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | aucun, 3310 | antivirus |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | aucun | Cloudflare Turnstile de `/register` ; la clé du site part au web par `/app-info` |
+| `ATLAS_BOOTSTRAP_EMAIL`, `ATLAS_BOOTSTRAP_FIRST_NAME`, `ATLAS_BOOTSTRAP_LAST_NAME` | aucun | premier opérateur Atlas, invité au démarrage tant qu'aucun opérateur réel n'existe (noms exigés avec l'e-mail ; jamais de mot de passe) |
 | `DEFAULT_THEME` | `encre` | thème de repli |
 | `APP_VERSION` / `GIT_REV` | `dev` | version renvoyée par `/health` |
 | `VITE_API_URL` (web, au build) | `http://localhost:3320` | adresse de l'API vue par le navigateur |

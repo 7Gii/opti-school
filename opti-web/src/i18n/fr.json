@@ -254,7 +254,10 @@
     "CLASS_COPY_STALE": "Les classes ont changé entre-temps : la liste vient d'être relue, vérifiez-la puis confirmez à nouveau.",
     "CAPTCHA_REQUIRED": "Faites la vérification anti-robot.",
     "CAPTCHA_FAILED": "La vérification anti-robot a échoué. Refaites-la, puis réessayez.",
-    "CAPTCHA_UNAVAILABLE": "La vérification anti-robot est indisponible pour le moment. Réessayez dans un instant."
+    "CAPTCHA_UNAVAILABLE": "La vérification anti-robot est indisponible pour le moment. Réessayez dans un instant.",
+    "EMAIL_TAKEN": "Cette adresse e-mail a déjà un compte.",
+    "OPERATOR_SELF_CHANGE": "Personne ne change son propre accès à Atlas.",
+    "LAST_OPERATOR": "La plateforme doit garder au moins un opérateur actif."
   },
   "themeHints": {
     "encre": "Le bleu du stylo plume",
@@ -407,7 +410,8 @@
       "schools": "Écoles",
       "themes": "Thèmes",
       "storage": "Stockage",
-      "rates": "Tarifs"
+      "rates": "Tarifs",
+      "operators": "Opérateurs"
     },
     "status": {
       "ACTIVE": "Active",
@@ -503,7 +507,38 @@
       "referenceHelp": "Numéro du reçu ou de la transaction.",
       "submit": "Créditer"
     },
-    "operator": "Opérateur de la plateforme"
+    "operator": "Opérateur de la plateforme",
+    "operators": {
+      "title": "Opérateurs",
+      "intro": "Les personnes qui ouvrent Atlas. Chacune choisit son mot de passe depuis le lien reçu par e-mail ; personne ne change son propre accès.",
+      "invite": "Inviter un opérateur",
+      "inviteTitle": "Inviter un opérateur",
+      "inviteHelp": "Un lien valable 3 jours part à cette adresse : l'opérateur y choisit son mot de passe.",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "email": "Adresse e-mail",
+      "emailInvalid": "Adresse e-mail invalide.",
+      "submit": "Envoyer l'invitation",
+      "sent": "Invitation envoyée à {{email}}.",
+      "none": "Aucun opérateur.",
+      "you": "(vous)",
+      "never": "Jamais",
+      "columns": {
+        "operator": "Opérateur",
+        "status": "Statut",
+        "lastLogin": "Dernière connexion"
+      },
+      "status": {
+        "ACTIVE": "Actif",
+        "INVITED": "Invité",
+        "DISABLED": "Désactivé"
+      },
+      "resend": "Renvoyer l'invitation à {{name}}",
+      "disable": "Désactiver {{name}}",
+      "enable": "Réactiver {{name}}",
+      "disableHelp": "{{name}} perd l'accès à Atlas tout de suite : ses sessions sont fermées. Vous pourrez le réactiver plus tard.",
+      "disableSubmit": "Désactiver"
+    }
   },
   "password": {
     "title": "Créez votre mot de passe",
@@ -513,7 +548,9 @@
     "confirmation": "Confirmez le mot de passe",
     "mismatch": "Les deux mots de passe sont différents.",
     "submit": "Enregistrer",
-    "done": "Mot de passe enregistré. Vous pouvez vous connecter."
+    "done": "Mot de passe enregistré. Vous pouvez vous connecter.",
+    "show": "Afficher le mot de passe",
+    "hide": "Masquer le mot de passe"
   },
   "login": {
     "title": "Connexion",

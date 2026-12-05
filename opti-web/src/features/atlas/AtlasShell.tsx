@@ -3,7 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Outlet } from 'react-router';
 
 import { AccountMenu } from '../../components/AccountMenu';
-import { BrandIcon, RatesIcon, SchoolIcon, StorageIcon, ThemesIcon } from '../../icons';
+import {
+  AccountsIcon,
+  BrandIcon,
+  RatesIcon,
+  SchoolIcon,
+  StorageIcon,
+  ThemesIcon,
+} from '../../icons';
 
 import { restoreSession, signOut, useAtlasSession } from './atlas-session';
 
@@ -12,6 +19,7 @@ const SECTIONS = [
   { to: '/atlas/themes', end: false, label: 'atlas.nav.themes', icon: ThemesIcon },
   { to: '/atlas/rates', end: false, label: 'atlas.nav.rates', icon: RatesIcon },
   { to: '/atlas/storage', end: false, label: 'atlas.nav.storage', icon: StorageIcon },
+  { to: '/atlas/operators', end: false, label: 'atlas.nav.operators', icon: AccountsIcon },
 ] as const;
 
 /** Frame of the Atlas console (US-56): its own navigation, apart from the shell of the schools. */

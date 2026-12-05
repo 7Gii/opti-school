@@ -100,6 +100,13 @@ export async function signOut(): Promise<void> {
 export const acceptInvitation = (token: string, password: string): Promise<void> =>
   post<undefined>('/invitation/accept', { token, password });
 
+/** Forgotten password: the same answer whether the e-mail has an account or not. */
+export const requestPasswordReset = (email: string): Promise<void> =>
+  post<undefined>('/forgot-password', { email });
+
+export const resetPassword = (token: string, password: string): Promise<void> =>
+  post<undefined>('/reset-password', { token, password });
+
 /**
  * Calls a route of the Atlas console with the access token; an expired token is renewed once,
  * and a session that cannot be renewed is closed.

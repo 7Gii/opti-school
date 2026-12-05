@@ -25,6 +25,7 @@ import { payrollRouter } from './modules/payroll/payroll.routes.js';
 import { recoveryRouter } from './modules/recovery/recovery.routes.js';
 import { registrationRouter } from './modules/registration/registration.routes.js';
 import { atlasAuthRouter } from './modules/atlas-auth/atlas-auth.routes.js';
+import { operatorsRouter } from './modules/atlas-auth/operators.routes.js';
 import { themesRouter } from './modules/platform/themes.routes.js';
 
 /** Business routes under /api/v1. Each module adds its router here as the lots go. */
@@ -33,6 +34,7 @@ export const apiRouter = Router();
 apiRouter.use(themesRouter);
 apiRouter.use('/atlas', atlasAuthRouter);
 apiRouter.use('/atlas', atlasRouter);
+apiRouter.use('/atlas', operatorsRouter);
 apiRouter.use(registrationRouter);
 apiRouter.use(authRouter);
 apiRouter.use(usersRouter);

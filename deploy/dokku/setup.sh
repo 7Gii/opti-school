@@ -76,6 +76,8 @@ if [ "$APP_STAGE" = production ]; then
   [ -n "$(current CLAMAV_HOST)" ] || echo "Production needs the antivirus: deploy the opti-clamav app, then dokku config:set --no-restart $API CLAMAV_HOST=opti-clamav.web CLAMAV_PORT=3310 (README section 6)."
   [ -n "$(current TURNSTILE_SECRET_KEY)" ] || echo "Production needs Cloudflare Turnstile on /register: dokku config:set --no-restart $API TURNSTILE_SITE_KEY=<site key> TURNSTILE_SECRET_KEY=<secret key>"
 fi
+# First Atlas operator, invited at start-up while no real operator exists (OPERATIONS.md section 4).
+[ -n "$(current ATLAS_BOOTSTRAP_EMAIL)" ] || echo "First Atlas operator: dokku config:set --no-restart $API ATLAS_BOOTSTRAP_EMAIL=<address> ATLAS_BOOTSTRAP_FIRST_NAME=<first name> ATLAS_BOOTSTRAP_LAST_NAME=<last name>"
 
 # --- File storage: the SST bucket (prefix opti-school/) or a host folder on staging ----
 # MANAGED_GCS_BUCKET given: Google Cloud Storage, with the service account of the VM or the key

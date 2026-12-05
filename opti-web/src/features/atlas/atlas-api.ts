@@ -109,3 +109,39 @@ export const creditSchool = (
   purchase: { amount: number; reference: string },
 ): Promise<{ balance: number; currencyCode: string }> =>
   atlasRequest(`/schools/${schoolId}/credits`, { method: 'POST', body: purchase });
+
+export type OperatorStatus = 'INVITED' | 'ACTIVE' | 'DISABLED';
+export const OPERATOR_TONES: Record<OperatorStatus, StatusTone> = {
+  ACTIVE: 'success',
+  INVITED: 'info',
+  DISABLED: 'neutral',
+};
+
+export interface AtlasOperator {
+  platformUserId: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  status: OperatorStatus;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export const fetchOperators = async (): Promise<AtlasOperator[]> =>
+  (await atlasRequest<{ items: AtlasOperator[] }>('/operators')).items;
+
+export const inviteOperator = (input: {
+  email: string;
+  firstName: string;
+  lastName: string;
+}): Promise<AtlasOperator> =>
+  atlasRequest<AtlasOperator>('/operators', { method: 'POST', body: input });
+
+export const resendOperatorInvitation = (platformUserId: string): Promise<void> =>
+  atlasRequest<undefined>(`/operators/${platformUserId}/invitation`, { method: 'POST' });
+
+export const changeOperatorStatus = (
+  platformUserId: string,
+  to: 'disable' | 'enable',
+): Promise<AtlasOperator> =>
+  atlasRequest<AtlasOperator>(`/operators/${platformUserId}/${to}`, { method: 'POST' });

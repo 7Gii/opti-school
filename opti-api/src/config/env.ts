@@ -57,7 +57,25 @@ const envSchema = z
     // countries open to registration come from the country catalogue (common/countries.ts),
     // never from a default of the host.
 
+    // First Atlas operator of a new installation (decision of 05/12/2026): at start-up, while no
+    // real operator exists, the account is created INVITED and its link "Create my password"
+    // leaves by e-mail. No password here; the other operators are invited from the console.
+    ATLAS_BOOTSTRAP_EMAIL: z.preprocess(emptyToUndefined, z.email().optional()),
+    ATLAS_BOOTSTRAP_FIRST_NAME: optionalString,
+    ATLAS_BOOTSTRAP_LAST_NAME: optionalString,
+
     DEFAULT_THEME: z.string().min(1).default('encre'),
+  })
+  .superRefine((env, ctx) => {
+    if (!env.ATLAS_BOOTSTRAP_EMAIL) return;
+    for (const key of ['ATLAS_BOOTSTRAP_FIRST_NAME', 'ATLAS_BOOTSTRAP_LAST_NAME'] as const) {
+      if (!env[key])
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `${key} is required with ATLAS_BOOTSTRAP_EMAIL`,
+        });
+    }
   })
   // Production removes every emulation (rules.md section 11): what an emulation stands in for
   // must then be configured, or the API refuses to start.

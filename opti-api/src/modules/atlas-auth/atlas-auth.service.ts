@@ -20,7 +20,7 @@ import { renderMail, spacedCode } from '../../common/mail/layout.js';
 import { sendMail } from '../../common/mail/mailer.js';
 import { emulationFor } from '../../config/emulation.js';
 import { env } from '../../config/env.js';
-import { withPublic } from '../../db/tenant.js';
+import { type Db, withPublic } from '../../db/tenant.js';
 import {
   activateWithPassword,
   findPlatformUserByEmail,
@@ -28,12 +28,15 @@ import {
   insertPlatformUser,
   listTestPlatformUsers,
   type PlatformUser,
+  replacePassword,
   touchLastLogin,
 } from './platform-user.repository.js';
 
 const SCOPE = 'atlas-login';
 const INVITATION = 'atlas-invitation';
-const TEST_DOMAIN = '@opti.test';
+const PASSWORD_RESET = 'atlas-password-reset';
+const RESET_TTL_SECONDS = 60 * 60;
+export const TEST_DOMAIN = '@opti.test';
 
 export interface RequestContext {
   ip: string;
@@ -204,39 +207,68 @@ export async function getProfile(platformUserId: string): Promise<AtlasProfile> 
   return profile(user);
 }
 
+/** Where an invitation comes from: the command line, the start-up variables or the console. */
+export type InvitationOrigin = 'ADMIN_CLI' | 'BOOTSTRAP' | 'CONSOLE';
+
+const ORIGIN_LABELS: Record<InvitationOrigin, string> = {
+  ADMIN_CLI: 'admin-cli',
+  BOOTSTRAP: 'start-up variables',
+  CONSOLE: 'console',
+};
+
 /**
- * Creates an Atlas operator (admin-cli create-platform-user). Nobody chooses the password of
- * someone else: the account receives a one-time link, valid 3 days, to set its own.
+ * Creates an Atlas operator, invited by the command line, the start-up variables or another
+ * operator from the console (actorId). Nobody chooses the password of someone else: the account
+ * receives a one-time link, valid 3 days, to set its own.
  */
 export async function invitePlatformUser(
   input: { email: string; firstName: string; lastName: string },
   context: Pick<RequestContext, 'correlationId'>,
+  by: { origin: InvitationOrigin; actorId: string | null } = { origin: 'ADMIN_CLI', actorId: null },
 ): Promise<AtlasProfile> {
+  const user = await withPublic((db) =>
+    createInvitedOperator(db, input, by, context.correlationId),
+  );
+  // The message leaves once the transaction is over (no external call inside one).
+  await sendOperatorInvitation(user);
+  return profile(user);
+}
+
+/** The invited account and its audit, in the transaction of the caller; no e-mail yet. */
+export async function createInvitedOperator(
+  db: Db,
+  input: { email: string; firstName: string; lastName: string },
+  by: { origin: InvitationOrigin; actorId: string | null },
+  correlationId: string,
+): Promise<PlatformUser> {
   const email = input.email.trim().toLowerCase();
-  const user = await withPublic(async (db) => {
-    if (await findPlatformUserByEmail(db, email)) throw new AppError('EMAIL_TAKEN', 409);
-    const created = await insertPlatformUser(
-      db,
-      {
-        email,
-        firstName: input.firstName.trim(),
-        lastName: input.lastName.trim(),
-        status: 'INVITED',
-      },
-      SYSTEM_ACTOR_ID,
-    );
-    await recordPlatform(db, {
-      action: 'CREATE',
-      entity: 'platform_users',
-      entityId: created.platformUserId,
-      actorId: SYSTEM_ACTOR_ID,
-      actorKind: 'SYSTEM',
-      dataClass: 'D2_PERSONAL',
-      description: 'Atlas operator invited (admin-cli)',
-      correlationId: context.correlationId,
-    });
-    return created;
+  const actorId = by.actorId ?? SYSTEM_ACTOR_ID;
+  if (await findPlatformUserByEmail(db, email)) throw new AppError('EMAIL_TAKEN', 409);
+  const created = await insertPlatformUser(
+    db,
+    {
+      email,
+      firstName: input.firstName.trim(),
+      lastName: input.lastName.trim(),
+      status: 'INVITED',
+    },
+    actorId,
+  );
+  await recordPlatform(db, {
+    action: 'CREATE',
+    entity: 'platform_users',
+    entityId: created.platformUserId,
+    actorId,
+    actorKind: by.actorId ? 'PLATFORM_USER' : 'SYSTEM',
+    dataClass: 'D2_PERSONAL',
+    description: `Atlas operator invited (${ORIGIN_LABELS[by.origin]})`,
+    correlationId,
   });
+  return created;
+}
+
+/** A new one-time link (3 days) to set the password, sent to an invited operator. */
+export async function sendOperatorInvitation(user: PlatformUser): Promise<void> {
   const token = await createLinkToken(INVITATION, user.platformUserId, INVITATION_TTL_SECONDS);
   await sendMail({
     to: user.email,
@@ -258,10 +290,15 @@ export async function invitePlatformUser(
       footer: "Si vous n'attendiez pas ce compte, ignorez ce message.",
     }),
   });
-  return profile(user);
 }
 
-/** The invited operator sets its password; the link works once. */
+const LINK_INVALID = (): AppError =>
+  new AppError('LINK_INVALID', 400, 'Link expired or already used');
+
+/**
+ * The invited operator sets its password; the link works once, and never for an account
+ * disabled since the invitation.
+ */
 export async function acceptInvitation(
   input: { token: string; password: string },
   context: RequestContext,
@@ -270,9 +307,59 @@ export async function acceptInvitation(
   assertPasswordPolicy(input.password);
   const userId = await consumeLinkToken(INVITATION, input.token);
   const passwordHash = await hashPassword(input.password);
-  await withPublic((db) => activateWithPassword(db, userId, passwordHash));
+  if (!(await withPublic((db) => activateWithPassword(db, userId, passwordHash))))
+    throw LINK_INVALID();
   await closeAllSessions({ kind: 'PLATFORM_USER', userId });
   await audit('ACCOUNT_RECOVERY', userId, 'Atlas password set from the invitation', context);
+}
+
+/**
+ * Forgotten password of an operator: a link of 1 hour by e-mail to an active account. The answer
+ * never says whether the e-mail has an account; the limiter counts per address and per IP.
+ */
+export async function requestPasswordReset(
+  input: { email: string },
+  context: RequestContext,
+): Promise<void> {
+  const email = input.email.trim().toLowerCase();
+  await consumeAttempt('atlas-reset', [`ip:${context.ip}`, `account:${email}`]);
+  const user = await withPublic((db) => findPlatformUserByEmail(db, email));
+  if (!canSignIn(user) || !user.passwordHash) return;
+  const token = await createLinkToken(PASSWORD_RESET, user.platformUserId, RESET_TTL_SECONDS);
+  await sendMail({
+    to: user.email,
+    template: 'ATLAS_PASSWORD_RESET',
+    subject: 'opti-school Atlas : nouveau mot de passe',
+    ...renderMail({
+      preview: 'Choisissez un nouveau mot de passe.',
+      title: 'Nouveau mot de passe',
+      greeting: `Bonjour ${user.firstName},`,
+      paragraphs: [
+        'Vous avez demandé à changer le mot de passe de votre compte Atlas, la console de la plateforme opti-school.',
+      ],
+      action: {
+        label: 'Choisir un nouveau mot de passe',
+        url: `${env().WEB_APP_URL}/atlas/reset-password?token=${token}`,
+      },
+      note: "Ce lien est valable 1 heure et ne sert qu'une fois.",
+      footer: "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.",
+    }),
+  });
+  await audit('ACCOUNT_RECOVERY', user.platformUserId, 'Atlas password reset link sent', context);
+}
+
+/** New password from the reset link: once, for an active account; every session ends. */
+export async function resetPassword(
+  input: { token: string; password: string },
+  context: RequestContext,
+): Promise<void> {
+  await consumeAttempt('atlas-reset-password', [`ip:${context.ip}`]);
+  assertPasswordPolicy(input.password);
+  const userId = await consumeLinkToken(PASSWORD_RESET, input.token);
+  const passwordHash = await hashPassword(input.password);
+  if (!(await withPublic((db) => replacePassword(db, userId, passwordHash)))) throw LINK_INVALID();
+  await closeAllSessions({ kind: 'PLATFORM_USER', userId });
+  await audit('ACCOUNT_RECOVERY', userId, 'Atlas password set from a reset link', context);
 }
 
 /** Emulation testAccounts only: the accounts of the picker of the sign-in screen. */

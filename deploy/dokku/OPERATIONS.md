@@ -26,9 +26,20 @@ d'école (décision du 04/12/2026). En préproduction seulement, l'école DEMO :
 `dokku run opti-api node dist/db/seed.js`.
 Contrôle : `dokku run opti-api node dist/db/admin-cli.js list-schools`.
 
-Premier opérateur Atlas : `dokku run opti-api node dist/db/admin-cli.js create-platform-user
---email <adresse> --first-name <prénom> --last-name <nom>`. Il reçoit par e-mail un lien valable
-3 jours pour choisir son mot de passe ; personne d'autre ne le connaît.
+Premier opérateur Atlas (décision du 05/12/2026), par les variables :
+
+```bash
+dokku config:set opti-api ATLAS_BOOTSTRAP_EMAIL=<adresse> ATLAS_BOOTSTRAP_FIRST_NAME=<prénom> ATLAS_BOOTSTRAP_LAST_NAME=<nom>
+```
+
+Au redémarrage, tant qu'aucun opérateur réel n'existe, le compte est créé et reçoit par e-mail
+un lien valable 3 jours pour choisir son mot de passe ; personne d'autre ne le connaît. Sans
+Brevo (préproduction), le lien est dans `dokku logs opti-api`. Lien perdu ou expiré : un
+redémarrage (`dokku ps:restart opti-api`) en envoie un nouveau tant que le mot de passe n'est
+pas choisi. Une fois l'opérateur actif, les variables sont ignorées (on peut les retirer par
+`dokku config:unset`). Les autres opérateurs s'invitent depuis Atlas, menu **Opérateurs**.
+Secours : `dokku run opti-api node dist/db/admin-cli.js create-platform-user --email <adresse>
+--first-name <prénom> --last-name <nom>`.
 
 ## 5. Passage en production (Lot 7, étape 7.3, TP-55)
 

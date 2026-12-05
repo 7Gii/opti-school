@@ -33,15 +33,28 @@ describe('parseEnv', () => {
     'CLAMAV_HOST',
     'TURNSTILE_SITE_KEY',
     'TURNSTILE_SECRET_KEY',
-  ])(
-    'refuses production without %s',
-    (key) => {
-      expect(() => parseEnv({ ...production, [key]: '' })).toThrow(key);
-    },
-  );
+  ])('refuses production without %s', (key) => {
+    expect(() => parseEnv({ ...production, [key]: '' })).toThrow(key);
+  });
 
   it('refuses the local storage driver in production', () => {
     expect(() => parseEnv({ ...production, STORAGE_DRIVER: 'local' })).toThrow('STORAGE_DRIVER');
+  });
+
+  it('asks for the names of the first Atlas operator with its e-mail', () => {
+    expect(() => parseEnv({ ATLAS_BOOTSTRAP_EMAIL: 'first@example.org' })).toThrow(
+      'ATLAS_BOOTSTRAP_FIRST_NAME',
+    );
+    expect(() => parseEnv({ ATLAS_BOOTSTRAP_EMAIL: 'not-an-address' })).toThrow(
+      'ATLAS_BOOTSTRAP_EMAIL',
+    );
+    const config = parseEnv({
+      ATLAS_BOOTSTRAP_EMAIL: 'first@example.org',
+      ATLAS_BOOTSTRAP_FIRST_NAME: 'Awa',
+      ATLAS_BOOTSTRAP_LAST_NAME: 'Diallo',
+    });
+    expect(config.ATLAS_BOOTSTRAP_EMAIL).toBe('first@example.org');
+    expect(parseEnv({ ATLAS_BOOTSTRAP_EMAIL: '' }).ATLAS_BOOTSTRAP_EMAIL).toBeUndefined();
   });
 
   it('refuses a key prefix without its final slash', () => {

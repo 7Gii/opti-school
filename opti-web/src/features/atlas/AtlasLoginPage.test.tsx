@@ -94,6 +94,31 @@ describe('AtlasLoginPage', () => {
     );
   });
 
+  it('sends a reset link from the forgotten password, without saying whether the account exists', async () => {
+    const calls = mockApi({
+      '/auth/test-accounts': () => reply(404, { code: 'NOT_FOUND' }),
+      '/auth/forgot-password': () => reply(204, null),
+    });
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Mot de passe oublié ?' }));
+    expect(await screen.findByRole('heading', { name: 'Mot de passe oublié' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Adresse e-mail/), { target: { value: USER.email } });
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
+    expect(
+      await screen.findByText(
+        "Si un compte correspond, un lien valable 1 heure vient d'être envoyé.",
+      ),
+    ).toBeInTheDocument();
+    expect(calls.find((call) => call.path === '/auth/forgot-password')?.body).toEqual({
+      email: USER.email,
+    });
+    expect(screen.getByRole('link', { name: 'Retour à la connexion' })).toHaveAttribute(
+      'href',
+      '/atlas/login',
+    );
+  });
+
   it('opens a test account in one click where the API offers them', async () => {
     mockApi({
       '/auth/test-accounts': () => reply(200, { items: [{ ...USER, email: 'atlas@opti.test' }] }),

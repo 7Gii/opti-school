@@ -1,6 +1,7 @@
 import { type RequestHandler } from 'express';
 
-import { withTenant } from '../../db/tenant.js';
+import { withPublic, withTenant } from '../../db/tenant.js';
+import { findPlatformUserById } from '../../modules/atlas-auth/platform-user.repository.js';
 import {
   findActiveMandates,
   findRoles,
@@ -19,12 +20,16 @@ async function claimsOf(header: string | undefined): Promise<AccessClaims> {
 }
 
 /**
- * Routes /atlas/*: a valid access token of an Atlas account. The token of a school account is
- * refused, whatever its role (rules.md section 12).
+ * Routes /atlas/*: a valid access token of an Atlas account that may still sign in. The token of
+ * a school account is refused, whatever its role (rules.md section 12); the token of an operator
+ * disabled since it was issued is refused at once, without waiting for its 15 minutes.
  */
 export const requirePlatformUser: RequestHandler = async (req, _res, next) => {
   const claims = await claimsOf(req.get('authorization'));
   if (claims.kind !== 'PLATFORM_USER') throw new AppError('FORBIDDEN', 403);
+  const user = await withPublic((db) => findPlatformUserById(db, claims.userId));
+  if (!user || !user.isActive || user.status !== 'ACTIVE')
+    throw new AppError('UNAUTHENTICATED', 401);
   req.auth = claims;
   next();
 };

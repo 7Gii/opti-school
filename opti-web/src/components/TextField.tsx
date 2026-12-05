@@ -1,5 +1,6 @@
 import { type InputHTMLAttributes, useId } from 'react';
 
+import { FieldInput } from './FieldInput';
 import { RequiredMark } from './RequiredMark';
 
 interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -24,7 +25,7 @@ export function TextField({ label, help, error, className = '', ...input }: Text
         {label}
         {input.required ? <RequiredMark /> : null}
       </label>
-      <input
+      <FieldInput
         id={id}
         aria-describedby={describedBy || undefined}
         aria-invalid={error ? true : undefined}

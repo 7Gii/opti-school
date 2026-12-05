@@ -31,6 +31,36 @@ const MODULES = [
   { code: 'TRANSPORT', nameFr: 'Transport', nameEn: 'Transport', isCore: false },
 ];
 
+const OPERATORS = [
+  {
+    platformUserId: 'p-1',
+    email: 'ada@example.org',
+    firstName: 'Ada',
+    lastName: 'Operator',
+    status: 'ACTIVE',
+    lastLoginAt: '2026-12-05T08:00:00.000Z',
+    createdAt: '2026-11-01T08:00:00.000Z',
+  },
+  {
+    platformUserId: 'p-2',
+    email: 'bea@example.org',
+    firstName: 'Bea',
+    lastName: 'Second',
+    status: 'INVITED',
+    lastLoginAt: null,
+    createdAt: '2026-12-01T08:00:00.000Z',
+  },
+  {
+    platformUserId: 'p-3',
+    email: 'cheick@example.org',
+    firstName: 'Cheick',
+    lastName: 'Third',
+    status: 'DISABLED',
+    lastLoginAt: null,
+    createdAt: '2026-11-15T08:00:00.000Z',
+  },
+];
+
 function signedInOperator(): void {
   useAtlasSession.setState({
     status: 'signedIn',
@@ -146,6 +176,74 @@ describe('Atlas console', () => {
     fireEvent.click(badge);
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     expect(await screen.findByRole('heading', { name: 'Connexion à Atlas' })).toBeInTheDocument();
+  });
+
+  it('lists the operators with a labelled status, and no action on its own row', async () => {
+    mockApi({ '/atlas/operators': () => jsonReply(200, { items: OPERATORS }) });
+    await router.navigate('/atlas/operators');
+    render(<App />);
+
+    const own = (await screen.findByText('(vous)')).closest('tr');
+    if (!own) throw new Error('No row for the operator');
+    expect(within(own).getByText('Actif')).toBeInTheDocument();
+    expect(within(own).queryByRole('button')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: "Renvoyer l'invitation à Bea Second" }),
+    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Désactiver Bea Second' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Réactiver Cheick Third' })).toBeInTheDocument();
+    expect(screen.getByText('Invité')).toBeInTheDocument();
+    expect(screen.getByText('Désactivé')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Opérateurs' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('invites an operator, who receives its link by e-mail', async () => {
+    const calls = mockApi({
+      '/atlas/operators': (call) =>
+        call.method === 'POST'
+          ? jsonReply(201, { ...OPERATORS[1], platformUserId: 'p-4', email: 'dio@example.org' })
+          : jsonReply(200, { items: OPERATORS }),
+    });
+    await router.navigate('/atlas/operators');
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Inviter un opérateur' }));
+    const dialog = screen.getByRole('dialog', { name: 'Inviter un opérateur' });
+    fireEvent.click(within(dialog).getByRole('button', { name: "Envoyer l'invitation" }));
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    fireEvent.change(within(dialog).getByLabelText(/^Prénom/), { target: { value: ' Dio ' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Nom/), { target: { value: 'Fourth' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Adresse e-mail/), {
+      target: { value: 'dio@example.org' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: "Envoyer l'invitation" }));
+    expect(await screen.findByText('Invitation envoyée à dio@example.org.')).toBeInTheDocument();
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
+      firstName: 'Dio',
+      lastName: 'Fourth',
+      email: 'dio@example.org',
+    });
+  });
+
+  it('disables an operator after a confirmation, and translates a refusal', async () => {
+    const calls = mockApi({
+      '/atlas/operators': () => jsonReply(200, { items: OPERATORS }),
+      '/atlas/operators/p-2/disable': () =>
+        jsonReply(409, { code: 'LAST_OPERATOR', message: 'Refused' }),
+    });
+    await router.navigate('/atlas/operators');
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Désactiver Bea Second' }));
+    const dialog = screen.getByRole('dialog', { name: 'Désactiver Bea Second' });
+    expect(calls.some((call) => call.path.endsWith('/disable'))).toBe(false);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Désactiver' }));
+    expect(
+      await within(dialog).findByText('La plateforme doit garder au moins un opérateur actif.'),
+    ).toBeInTheDocument();
   });
 
   it('sends an operator without a session to the sign-in page', async () => {

@@ -2,6 +2,7 @@ import { type InputHTMLAttributes, useId } from 'react';
 import { type FieldError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { FieldInput } from './FieldInput';
 import { RequiredMark } from './RequiredMark';
 
 interface FormFieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -31,7 +32,7 @@ export function FormField({ label, help, error, className = '', ...input }: Form
         {label}
         {input.required ? <RequiredMark /> : null}
       </label>
-      <input
+      <FieldInput
         id={id}
         aria-invalid={message ? true : undefined}
         aria-describedby={describedBy || undefined}

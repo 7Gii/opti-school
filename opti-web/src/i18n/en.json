@@ -254,7 +254,10 @@
     "CLASS_COPY_STALE": "The classes changed meanwhile: the list was read again, check it and confirm again.",
     "CAPTCHA_REQUIRED": "Complete the anti-robot check.",
     "CAPTCHA_FAILED": "The anti-robot check failed. Do it again, then retry.",
-    "CAPTCHA_UNAVAILABLE": "The anti-robot check is unavailable for now. Retry in a moment."
+    "CAPTCHA_UNAVAILABLE": "The anti-robot check is unavailable for now. Retry in a moment.",
+    "EMAIL_TAKEN": "This e-mail address already has an account.",
+    "OPERATOR_SELF_CHANGE": "Nobody changes its own access to Atlas.",
+    "LAST_OPERATOR": "The platform must keep at least one active operator."
   },
   "themeHints": {
     "encre": "Fountain pen blue",
@@ -407,7 +410,8 @@
       "schools": "Schools",
       "themes": "Themes",
       "storage": "Storage",
-      "rates": "Rates"
+      "rates": "Rates",
+      "operators": "Operators"
     },
     "status": {
       "ACTIVE": "Active",
@@ -503,7 +507,38 @@
       "referenceHelp": "Receipt or transaction number.",
       "submit": "Credit"
     },
-    "operator": "Platform operator"
+    "operator": "Platform operator",
+    "operators": {
+      "title": "Operators",
+      "intro": "The people who open Atlas. Each one chooses its password from the link received by e-mail; nobody changes its own access.",
+      "invite": "Invite an operator",
+      "inviteTitle": "Invite an operator",
+      "inviteHelp": "A link valid for 3 days goes to this address: the operator chooses its password there.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "E-mail address",
+      "emailInvalid": "Invalid e-mail address.",
+      "submit": "Send the invitation",
+      "sent": "Invitation sent to {{email}}.",
+      "none": "No operator.",
+      "you": "(you)",
+      "never": "Never",
+      "columns": {
+        "operator": "Operator",
+        "status": "Status",
+        "lastLogin": "Last sign-in"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "INVITED": "Invited",
+        "DISABLED": "Disabled"
+      },
+      "resend": "Send the invitation again to {{name}}",
+      "disable": "Disable {{name}}",
+      "enable": "Enable {{name}} again",
+      "disableHelp": "{{name}} loses access to Atlas at once: its sessions are closed. You can enable it again later.",
+      "disableSubmit": "Disable"
+    }
   },
   "password": {
     "title": "Create your password",
@@ -513,7 +548,9 @@
     "confirmation": "Confirm the password",
     "mismatch": "The two passwords differ.",
     "submit": "Save",
-    "done": "Password saved. You can sign in."
+    "done": "Password saved. You can sign in.",
+    "show": "Show the password",
+    "hide": "Hide the password"
   },
   "login": {
     "title": "Sign in",

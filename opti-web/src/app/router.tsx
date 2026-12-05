@@ -4,6 +4,11 @@ import { AppShell } from '../components/AppShell';
 import { AccountsPage } from '../features/accounts/AccountsPage';
 import { AtlasInvitationPage } from '../features/atlas/AtlasInvitationPage';
 import { AtlasLoginPage } from '../features/atlas/AtlasLoginPage';
+import { AtlasOperatorsPage } from '../features/atlas/AtlasOperatorsPage';
+import {
+  AtlasForgotPasswordPage,
+  AtlasResetPasswordPage,
+} from '../features/atlas/AtlasPasswordPages';
 import { AtlasRatesPage } from '../features/atlas/AtlasRatesPage';
 import { AtlasSchoolPage } from '../features/atlas/AtlasSchoolPage';
 import { AtlasSchoolsPage } from '../features/atlas/AtlasSchoolsPage';
@@ -65,6 +70,8 @@ export const router = createBrowserRouter([
   // Atlas, the console of the platform operators, stands outside the shell of the schools.
   { path: 'atlas/login', element: <AtlasLoginPage /> },
   { path: 'atlas/invitation', element: <AtlasInvitationPage /> },
+  { path: 'atlas/forgot-password', element: <AtlasForgotPasswordPage /> },
+  { path: 'atlas/reset-password', element: <AtlasResetPasswordPage /> },
   {
     path: 'atlas',
     element: <AtlasShell />,
@@ -74,6 +81,7 @@ export const router = createBrowserRouter([
       { path: 'themes', element: <AtlasThemesPage /> },
       { path: 'rates', element: <AtlasRatesPage /> },
       { path: 'storage', element: <AtlasStoragePage /> },
+      { path: 'operators', element: <AtlasOperatorsPage /> },
     ],
   },
   { path: 'login', element: <LoginPage /> },

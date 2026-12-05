@@ -196,3 +196,24 @@ describe('arrangeMenu', () => {
     }
   });
 });
+
+describe('password fields', () => {
+  it('shows what is typed with the eye, then hides it again (05/12/2026)', () => {
+    render(
+      <>
+        <TextField label="Mot de passe" type="password" defaultValue="secret-123" />
+        <TextField label="Nom" defaultValue="" />
+      </>,
+    );
+    const field = screen.getByLabelText('Mot de passe');
+    expect(field).toHaveAttribute('type', 'password');
+    // Only the password has an eye.
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Afficher le mot de passe' }));
+    expect(field).toHaveAttribute('type', 'text');
+    expect(field).toHaveValue('secret-123');
+    fireEvent.click(screen.getByRole('button', { name: 'Masquer le mot de passe' }));
+    expect(field).toHaveAttribute('type', 'password');
+  });
+});

@@ -6,6 +6,9 @@ export {
   Check as ValidateIcon,
   CircleX as CancelIcon,
   Eye as ViewIcon,
+  // Eye of a password field (components/FieldInput.tsx): shows, then hides what is typed.
+  Eye as ShowPasswordIcon,
+  EyeOff as HidePasswordIcon,
   FileCheck as JustifyIcon,
   History as HistoryIcon,
   Lock as LockIcon,

@@ -21,6 +21,8 @@ import {
   logout,
   refresh,
   type RequestContext,
+  requestPasswordReset,
+  resetPassword,
   testLogin,
   verifyMfa,
 } from './atlas-auth.service.js';
@@ -46,10 +48,11 @@ const mfaBody = z.object({
   challengeId: z.string().min(16).max(64),
   code: z.string().regex(/^\d{6}$/),
 });
-const invitationBody = z.object({
+const linkPasswordBody = z.object({
   token: z.string().min(16).max(128),
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
 });
+const forgotBody = z.object({ email: z.email().max(254) });
 const testLoginBody = z.object({ email: z.email().max(254) });
 
 /** Sign-in of the Atlas operators (USR US-56), under /api/v1/atlas. */
@@ -84,7 +87,18 @@ atlasAuthRouter.post('/auth/logout', async (req, res) => {
 });
 
 atlasAuthRouter.post('/auth/invitation/accept', async (req, res) => {
-  await acceptInvitation(invitationBody.parse(req.body), contextOf(req));
+  await acceptInvitation(linkPasswordBody.parse(req.body), contextOf(req));
+  res.status(204).end();
+});
+
+// Forgotten password: the same 204 whether the e-mail has an account or not.
+atlasAuthRouter.post('/auth/forgot-password', async (req, res) => {
+  await requestPasswordReset(forgotBody.parse(req.body), contextOf(req));
+  res.status(204).end();
+});
+
+atlasAuthRouter.post('/auth/reset-password', async (req, res) => {
+  await resetPassword(linkPasswordBody.parse(req.body), contextOf(req));
   res.status(204).end();
 });
 
