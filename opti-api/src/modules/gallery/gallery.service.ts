@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
-import sharp from 'sharp';
-
 import { record } from '../../common/audit/audit.js';
 import { type Actor } from '../../common/auth/authorize.js';
 import { type SchoolContext } from '../../common/auth/school-context.js';
 import { AppError, notFound } from '../../common/errors/app-error.js';
-import { detectFileType } from '../../common/storage/file-type.js';
+import { reducePicture } from '../../common/storage/picture.js';
 import { withTenant } from '../../db/tenant.js';
 import { type DownloadLink, downloadLinks, removeFile, uploadFile } from '../files/file.service.js';
 import { assertYearWritable } from '../structure/year.service.js';
@@ -55,9 +53,13 @@ export async function publishPhoto(
   file: { name: string; content: Buffer },
   correlationId: string,
 ): Promise<{ galleryPhotoId: string }> {
-  const type = detectFileType(file.content);
-  if (!type || !type.contentType.startsWith('image/'))
-    throw new AppError('FILE_TYPE_REFUSED', 415, 'The photo must be a PNG or JPEG picture');
+  // A file that is not a picture is refused first, as before the year is even read.
+  const reduced = await reducePicture(file.content, {
+    size: PHOTO_SIZE,
+    format: 'jpeg',
+    quality: 82,
+    maxPixels: MAX_PIXELS,
+  });
   await withTenant(school, async (db) => {
     await assertYearWritable(db, input.schoolYearId);
     if (input.classId) {
@@ -68,17 +70,6 @@ export async function publishPhoto(
       if (!known.rowCount) throw new AppError('CLASS_UNKNOWN', 400, 'Unknown class for this year');
     }
   });
-  let reduced: Buffer;
-  try {
-    reduced = await sharp(file.content, { limitInputPixels: MAX_PIXELS })
-      .rotate()
-      .resize(PHOTO_SIZE, PHOTO_SIZE, { fit: 'inside', withoutEnlargement: true })
-      .flatten({ background: '#ffffff' })
-      .jpeg({ quality: 82 })
-      .toBuffer();
-  } catch {
-    throw new AppError('FILE_TYPE_REFUSED', 415, 'The picture could not be read');
-  }
   const galleryPhotoId = randomUUID();
   const attachment = await uploadFile(
     school,

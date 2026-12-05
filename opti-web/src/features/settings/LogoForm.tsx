@@ -1,16 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorNote } from '../../components/ErrorNote';
+import { FileButton } from '../../components/FileButton';
 import { SchoolLogo } from '../../components/SchoolLogo';
+import { PICTURE_ACCEPT } from '../../lib/pictures';
 import { authedRequest, refreshMe } from '../auth/session';
 import { LOGO_KEY, PROFILE_KEY, type SchoolProfile, useSchoolLogo } from '../school/school-api';
 
-/** Logo of the school (US-46): a PNG or JPEG picture, reduced by the API, shown in the menu. */
+/** Logo of the school (US-46): a picture reduced by the API, shown in the menu. */
 export function LogoForm({ profile }: { profile: SchoolProfile }) {
   const { t } = useTranslation();
-  const id = useId();
   const queryClient = useQueryClient();
   const url = useSchoolLogo();
   const change = useMutation({
@@ -31,7 +31,9 @@ export function LogoForm({ profile }: { profile: SchoolProfile }) {
     <div className="flex flex-col gap-3 border-t border-border pt-5">
       <div>
         <h3 className="font-semibold">{t('settings.identity.logo.title')}</h3>
-        <p className="text-sm text-fg-muted">{t('settings.identity.logo.help')}</p>
+        <p id="logo-help" className="text-sm text-fg-muted">
+          {t('settings.identity.logo.help')}
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-4">
         <SchoolLogo
@@ -42,20 +44,18 @@ export function LogoForm({ profile }: { profile: SchoolProfile }) {
           {t('settings.identity.logo.none')}
         </SchoolLogo>
         <div className="flex flex-col gap-2">
-          <label htmlFor={id} className="text-sm font-medium">
-            {t('settings.identity.logo.choose')}
-          </label>
-          <input
-            id={id}
-            type="file"
-            accept="image/png,image/jpeg"
+          <FileButton
+            label={
+              change.isPending
+                ? t('settings.identity.logo.sending')
+                : profile.hasLogo
+                  ? t('settings.identity.logo.change')
+                  : t('settings.identity.logo.choose')
+            }
+            accept={PICTURE_ACCEPT}
             disabled={change.isPending}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) change.mutate(file);
-              event.target.value = '';
-            }}
-            className="max-w-full text-sm text-fg-muted file:mr-3 file:rounded-full file:border-[1.5px] file:border-input-border file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-fg"
+            describedBy="logo-help"
+            onFile={(file) => change.mutate(file)}
           />
           {profile.hasLogo ? (
             <button

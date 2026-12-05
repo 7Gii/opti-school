@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { requirePermission, requireSchoolUser } from '../../common/auth/authenticate.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { readMultipart } from '../files/multipart.js';
+import { getSchoolIndicators } from './indicators.service.js';
 import {
   getProfile,
   logoLink,
@@ -33,6 +34,17 @@ const brandBody = z.object({
 /** Identity of the school (US-45, US-46), under /api/v1. */
 export const schoolRouter = Router();
 const settings = [requireSchoolUser, requirePermission('SCHOOL_SETTINGS_MANAGE')];
+
+// Indicators that need no school year: the home page shows them from the first day.
+schoolRouter.get(
+  '/dashboard/school',
+  requireSchoolUser,
+  requirePermission('DASHBOARD_READ'),
+  async (req, res) => {
+    if (!req.school) throw new AppError('UNAUTHENTICATED', 401);
+    res.json(await getSchoolIndicators(req.school));
+  },
+);
 
 // Every account of the school shows the logo in its menu.
 schoolRouter.get('/school/logo-url', requireSchoolUser, async (req, res) => {

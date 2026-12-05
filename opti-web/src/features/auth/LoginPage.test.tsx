@@ -55,6 +55,40 @@ describe('LoginPage', () => {
     expect(document.documentElement).toHaveAttribute('data-mode', 'dark');
   });
 
+  it('signs in to the school of the link, by its name, without the choice of school', async () => {
+    const calls = mockApi({
+      '/auth/schools/gsibrasy': () => jsonReply(200, { code: 'gsibrasy', name: 'GS Ibrasy' }),
+      '/auth/login': () => jsonReply(200, { next: 'SESSION', accessToken: 'token' }),
+      '/me': () => jsonReply(200, TEACHER),
+    });
+    await router.navigate('/ecole/gsibrasy');
+    render(<App />);
+    expect(await screen.findByText('GS Ibrasy')).toBeInTheDocument();
+    // The page of a school speaks to its members: no invitation to open another school.
+    expect(screen.queryByRole('link', { name: 'Créer mon école' })).not.toBeInTheDocument();
+    fill('binta@example.org');
+    expect(await screen.findByText('Bonjour Binta')).toBeInTheDocument();
+    expect(calls.find((call) => call.path === '/auth/login')?.body).toMatchObject({
+      email: 'binta@example.org',
+      schoolCode: 'gsibrasy',
+    });
+  });
+
+  it('says when the link names no open school and signs in as usual', async () => {
+    const calls = mockApi({
+      '/auth/schools/closed': () => jsonReply(404, { code: 'NOT_FOUND' }),
+      '/auth/login': () => jsonReply(401, { code: 'INVALID_CREDENTIALS' }),
+    });
+    await router.navigate('/ecole/closed');
+    render(<App />);
+    expect(await screen.findByText(/aucune école ouverte/)).toBeInTheDocument();
+    fill('binta@example.org');
+    await screen.findByRole('alert');
+    expect(calls.find((call) => call.path === '/auth/login')?.body).not.toHaveProperty(
+      'schoolCode',
+    );
+  });
+
   it('asks which school when the account belongs to several', async () => {
     const calls = mockApi({
       '/auth/test-accounts': () => jsonReply(200, { items: [] }),

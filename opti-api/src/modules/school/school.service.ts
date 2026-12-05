@@ -1,10 +1,8 @@
-import sharp from 'sharp';
-
 import { record } from '../../common/audit/audit.js';
 import { type Actor } from '../../common/auth/authorize.js';
 import { forgetSchool, type SchoolContext } from '../../common/auth/school-context.js';
 import { AppError } from '../../common/errors/app-error.js';
-import { detectFileType } from '../../common/storage/file-type.js';
+import { reducePicture } from '../../common/storage/picture.js';
 import { type Db, withTenant } from '../../db/tenant.js';
 import { type DownloadLink, downloadLink, removeFile, uploadFile } from '../files/file.service.js';
 import { type BrandTokens, deriveBrandTokens } from './brand.js';
@@ -183,26 +181,18 @@ export async function setBrandColor(
   return { brandColor: color, brandTokens: tokens };
 }
 
-/** Logo of the school: a PNG or JPEG picture, reduced to 256 px and stored as PNG (US-46). */
+/** Logo of the school: a picture reduced to 256 px and stored as PNG (US-46). */
 export async function setLogo(
   school: SchoolContext,
   actor: Actor,
   file: { name: string; content: Buffer },
   correlationId: string,
 ): Promise<SchoolProfile> {
-  const type = detectFileType(file.content);
-  if (!type || !type.contentType.startsWith('image/'))
-    throw new AppError('FILE_TYPE_REFUSED', 415, 'The logo must be a PNG or JPEG picture');
-  let reduced: Buffer;
-  try {
-    reduced = await sharp(file.content, { limitInputPixels: MAX_PIXELS })
-      .rotate()
-      .resize(LOGO_SIZE, LOGO_SIZE, { fit: 'inside', withoutEnlargement: true })
-      .png()
-      .toBuffer();
-  } catch {
-    throw new AppError('FILE_TYPE_REFUSED', 415, 'The picture could not be read');
-  }
+  const reduced = await reducePicture(file.content, {
+    size: LOGO_SIZE,
+    format: 'png',
+    maxPixels: MAX_PIXELS,
+  });
   const before = await withTenant(school, (db) => findProfile(db));
   const attachment = await uploadFile(
     school,

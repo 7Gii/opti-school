@@ -4,7 +4,9 @@ import { ROLE_PERMISSIONS, ROLES } from '../../common/auth/permissions.js';
 import { loadSchool, type SchoolContext } from '../../common/auth/school-context.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { logger } from '../../common/logger.js';
+import { renderMail } from '../../common/mail/layout.js';
 import { sendMail } from '../../common/mail/mailer.js';
+import { env } from '../../config/env.js';
 import { type Db, withPublic, withTenant } from '../../db/tenant.js';
 import { knownCountries } from '../../common/countries.js';
 import { type Channel, CHANNELS } from './units.js';
@@ -175,7 +177,20 @@ export async function alertIfCreditLow(school: SchoolContext): Promise<void> {
         to: email,
         template: 'MESSAGE_CREDIT_LOW',
         subject: `${school.name} : crédit de messages bientôt épuisé`,
-        text: `Le crédit SMS et WhatsApp de ${school.name} est passé sous le seuil que vous avez choisi. Rechargez-le pour que les rappels aux tuteurs continuent de partir.`,
+        ...renderMail({
+          preview: 'Le crédit SMS et WhatsApp est sous votre seuil.',
+          schoolName: school.name,
+          title: 'Crédit de messages bientôt épuisé',
+          paragraphs: [
+            `Le crédit SMS et WhatsApp de ${school.name} est passé sous le seuil que vous avez choisi.`,
+            'Rechargez-le pour que les rappels et les alertes aux tuteurs continuent de partir.',
+          ],
+          action: {
+            label: 'Voir le crédit de messages',
+            url: `${env().WEB_APP_URL}/settings/messaging`,
+          },
+          footer: "Vous recevez cet e-mail parce que vous gérez les paramètres de l'école.",
+        }),
       });
     } catch (error) {
       logger.warn({ err: error, schoolId: school.schoolId }, 'Low credit alert not sent');

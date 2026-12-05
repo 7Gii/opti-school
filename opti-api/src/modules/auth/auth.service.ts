@@ -25,10 +25,13 @@ import {
 } from '../../common/auth/sessions.js';
 import { type AccessClaims, signAccessToken } from '../../common/auth/tokens.js';
 import { AppError } from '../../common/errors/app-error.js';
+import { renderMail, spacedCode } from '../../common/mail/layout.js';
 import { sendMail } from '../../common/mail/mailer.js';
+import { schoolSignInUrl } from '../../common/links.js';
 import { redis } from '../../common/redis.js';
 import { emulationFor } from '../../config/emulation.js';
 import { env } from '../../config/env.js';
+import { isValidSchoolCode, normalizeSchoolCode } from '../../db/schema-names.js';
 import { withPublic, withTenant } from '../../db/tenant.js';
 import { findSchoolByCode } from '../schools/school.repository.js';
 import {
@@ -146,7 +149,16 @@ async function proceed(account: Account, context: RequestContext): Promise<Login
     to: user.email,
     template: 'SCHOOL_MFA_CODE',
     subject: `${school.name} : votre code de connexion`,
-    text: `Votre code de connexion est ${code}. Il est valable 10 minutes. Si vous n'êtes pas à l'origine de cette connexion, changez votre mot de passe.`,
+    ...renderMail({
+      preview: `Votre code de connexion : ${spacedCode(code)}`,
+      schoolName: school.name,
+      title: 'Votre code de connexion',
+      paragraphs: [`Pour terminer votre connexion à ${school.name}, saisissez ce code :`],
+      code,
+      note: "Il est valable 10 minutes et ne sert qu'une fois.",
+      footer:
+        "Si vous n'êtes pas à l'origine de cette connexion, changez votre mot de passe : quelqu'un d'autre le connaît.",
+    }),
   });
   return { next: 'MFA', challengeId };
 }
@@ -166,7 +178,7 @@ function signInEmail(raw: string): Identifier | null {
  * code), several ask which school. Unknown identifier and wrong password answer the same.
  */
 export async function login(
-  input: { email: string; password: string },
+  input: { email: string; password: string; schoolCode?: string | undefined },
   context: RequestContext,
 ): Promise<LoginStep> {
   const identifier = signInEmail(input.email);
@@ -176,8 +188,12 @@ export async function login(
   const entries = identifier
     ? await withPublic((db) => findDirectoryEntries(db, identifierHash(identifier)))
     : [];
+  // From the link of a school (/ecole/<code>), only the account of that school is tried: no
+  // choice of school, and an account of another school is never told apart from a wrong one.
+  const schoolCode = input.schoolCode ? normalizeSchoolCode(input.schoolCode) : null;
   const candidates = (await Promise.all(entries.map(loadAccount))).filter(
-    (account): account is Account => account !== null,
+    (account): account is Account =>
+      account !== null && (schoolCode === null || account.school.code === schoolCode),
   );
   const matches: Account[] = [];
   // The hash is always computed at least once, so an unknown identifier takes as long.
@@ -226,6 +242,26 @@ export async function login(
       name: school.name,
     })),
   };
+}
+
+/** Limit of the lookups of a school by its code, per IP and per 15 minutes. */
+const SCHOOL_LOOKUP_LIMIT = 60;
+
+/**
+ * Name of an open school, for its sign-in page (/ecole/<code>, decision of 05/12/2026). The code
+ * is in the link sent by e-mail, and the name is what the page shows: nothing else leaves. A
+ * suspended or unknown school is the same NOT_FOUND.
+ */
+export async function findSchoolForSignIn(
+  code: string,
+  ip: string,
+): Promise<{ code: string; name: string }> {
+  await consumeAttempt('school-lookup', [`ip:${ip}`], SCHOOL_LOOKUP_LIMIT);
+  const school = isValidSchoolCode(code)
+    ? await withPublic((db) => findSchoolByCode(db, code))
+    : undefined;
+  if (!school || school.status !== 'ACTIVE') throw new AppError('NOT_FOUND', 404);
+  return { code: school.code, name: school.name };
 }
 
 /** An account in several schools picks one, among those its password has just opened. */
@@ -300,11 +336,28 @@ export async function requestPasswordReset(
       subjectOf(account.school.schoolId, account.user.userId),
       RESET_TTL_SECONDS,
     );
+    const signIn = schoolSignInUrl(account.school.code);
     await sendMail({
       to: account.user.email,
       template: 'SCHOOL_PASSWORD_RESET',
       subject: `${account.school.name} : nouveau mot de passe`,
-      text: `Pour choisir un nouveau mot de passe, ouvrez ce lien, valable 1 heure et utilisable une seule fois : ${env().WEB_APP_URL}/set-password?token=${token}. Si vous n'avez rien demandé, ignorez ce message.`,
+      ...renderMail({
+        preview: 'Choisissez un nouveau mot de passe.',
+        schoolName: account.school.name,
+        title: 'Nouveau mot de passe',
+        greeting: `Bonjour ${account.user.firstName},`,
+        paragraphs: [
+          `Vous avez demandé à changer le mot de passe de votre compte de ${account.school.name}.`,
+        ],
+        action: {
+          label: 'Choisir un nouveau mot de passe',
+          url: `${env().WEB_APP_URL}/set-password?token=${token}`,
+        },
+        note: "Ce lien est valable 1 heure et ne sert qu'une fois.",
+        details: [{ label: 'Adresse de connexion', value: signIn, url: signIn }],
+        footer:
+          "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.",
+      }),
     });
     await auditLogin(account, 'ACCOUNT_RECOVERY', 'Password reset link sent', context);
   }

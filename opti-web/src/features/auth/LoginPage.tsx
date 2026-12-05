@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useLocation } from 'react-router';
+import { Link, Navigate, useLocation, useParams } from 'react-router';
 
 import { ErrorNote } from '../../components/ErrorNote';
+import { getJson } from '../../lib/api';
 import { PublicFrame } from '../../components/PublicFrame';
 import { RegisterInvite } from '../register/RegisterInvite';
 import { returnPath } from './return-path';
@@ -19,13 +20,30 @@ import {
   verifyCode,
 } from './session';
 
+interface SchoolSignIn {
+  code: string;
+  name: string;
+}
+
 /**
  * Sign-in of the school accounts (US-01): e-mail and password; then the school when
  * the account belongs to several, and the code received by e-mail when the role asks for it.
+ * Opened from the link of a school (/ecole/<code>, decision of 05/12/2026), it shows the name of
+ * the school and signs in to it alone, without the choice of school.
  */
 export function LoginPage() {
   const { t } = useTranslation();
   const location = useLocation();
+  const { code: schoolCode } = useParams();
+  const school = useQuery({
+    queryKey: ['school-sign-in', schoolCode],
+    queryFn: () =>
+      getJson<SchoolSignIn>(`/api/v1/auth/schools/${encodeURIComponent(schoolCode ?? '')}`),
+    enabled: Boolean(schoolCode),
+    retry: false,
+  });
+  // An unknown or closed school: the page says so and signs in to the platform as usual.
+  const scopedCode = school.data?.code;
   const status = useSession((state) => state.status);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,7 +72,7 @@ export function LoginPage() {
   const submit = (event: FormEvent): void => {
     event.preventDefault();
     if (challengeId) advance.mutate(() => verifyCode(challengeId, code));
-    else if (!choice) advance.mutate(() => signIn(email, password));
+    else if (!choice) advance.mutate(() => signIn(email, password, scopedCode));
   };
   const restart = (): void => {
     setStep(null);
@@ -68,6 +86,11 @@ export function LoginPage() {
       <div className="flex w-full max-w-md flex-col gap-5">
         <form onSubmit={submit} className="card flex flex-col gap-5 p-6" noValidate>
           <div>
+            {school.data ? (
+              <p className="mb-1 text-sm font-semibold uppercase tracking-wide text-fg-muted">
+                {school.data.name}
+              </p>
+            ) : null}
             <h1 className="text-2xl font-bold">
               <span className="highlight">{t('login.title')}</span>
             </h1>
@@ -78,6 +101,14 @@ export function LoginPage() {
                   ? t('login.chooseIntro')
                   : t('login.intro')}
             </p>
+            {school.isError ? (
+              <p
+                role="status"
+                className="mt-3 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning"
+              >
+                {t('login.unknownSchool')}
+              </p>
+            ) : null}
           </div>
 
           {choice ? (
@@ -160,9 +191,10 @@ export function LoginPage() {
           </div>
         </form>
 
-        {!step ? <RegisterInvite /> : null}
+        {/* The page of a school speaks to its members: no invitation to open another one. */}
+        {!step && !schoolCode ? <RegisterInvite /> : null}
 
-        {!step && testAccounts.data?.length ? (
+        {!step && !schoolCode && testAccounts.data?.length ? (
           <section aria-labelledby="test-accounts" className="card border-dashed p-5">
             <h2 id="test-accounts" className="text-sm font-semibold">
               {t('login.testAccounts')}

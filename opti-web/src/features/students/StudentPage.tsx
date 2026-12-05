@@ -8,6 +8,7 @@ import { Modal } from '../../components/Modal';
 import { ErrorState } from '../../components/States';
 import { StatusBadge } from '../../components/StatusBadge';
 import { BackIcon, CallIcon, EditIcon, WhatsAppIcon } from '../../icons';
+import { PICTURE_ACCEPT } from '../../lib/pictures';
 import { hasPermission, useSession } from '../auth/session';
 import { useYears } from '../structure/structure-api';
 import { StudentEditForm } from './StudentEditForm';
@@ -65,7 +66,7 @@ function Photo({ student, canManage }: { student: Student; canManage: boolean })
           <input
             id={id}
             type="file"
-            accept="image/png,image/jpeg"
+            accept={PICTURE_ACCEPT}
             className="sr-only"
             disabled={change.isPending}
             onChange={(event) => {

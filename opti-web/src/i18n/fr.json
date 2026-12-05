@@ -35,13 +35,15 @@
   "home": {
     "title": "Bienvenue sur opti-school",
     "intro": "Bienvenue. Votre menu, à gauche, ouvre les modules de votre école.",
-    "apiStatus": "État de l'API",
-    "apiOk": "API joignable",
-    "apiDown": "API injoignable",
-    "stage": "Environnement",
-    "emulations": "Émulations actives",
-    "none": "Aucune",
-    "hello": "Bonjour"
+    "hello": "Bonjour",
+    "school": {
+      "title": "Votre école",
+      "activeAccounts": "Comptes actifs",
+      "invitedAccounts": "Invitations en attente",
+      "staff": "Membres du personnel",
+      "sections": "Sections ouvertes",
+      "years": "Années scolaires"
+    }
   },
   "appearance": {
     "themes": "Thèmes",
@@ -100,6 +102,8 @@
     "MODULE_DISABLED": "Ce module n'est pas activé pour votre école.",
     "THEME_UNKNOWN": "Ce thème n'existe pas.",
     "FILE_TYPE_REFUSED": "Type de fichier refusé. Formats acceptés : PDF, JPEG, PNG, DOCX, XLSX.",
+    "PICTURE_TYPE_REFUSED": "Format d'image non accepté. Choisissez une image PNG, JPEG, WEBP, GIF ou AVIF ; une photo HEIC d'iPhone s'exporte d'abord en JPEG.",
+    "PICTURE_UNREADABLE": "Cette image n'a pas pu être lue : le fichier est peut-être abîmé. Enregistrez-la de nouveau, puis réessayez.",
     "FILE_TOO_LARGE": "Fichier trop volumineux (10 Mo au plus).",
     "FILE_REJECTED": "Ce fichier a été refusé par l'antivirus.",
     "FILE_EMPTY": "Ce fichier est vide.",
@@ -358,11 +362,13 @@
       },
       "logo": {
         "title": "Logo",
-        "help": "Image PNG ou JPEG de 10 Mo au plus. Elle est réduite à 256 px et affichée en haut du menu.",
+        "help": "Image de 10 Mo au plus (PNG, JPEG, WEBP, GIF ou AVIF), réduite à 256 px et affichée en haut du menu.",
         "choose": "Choisir une image",
         "remove": "Retirer le logo",
         "none": "Aucun logo",
-        "alt": "Logo de l'école"
+        "alt": "Logo de l'école",
+        "change": "Changer l'image",
+        "sending": "Envoi en cours..."
       }
     },
     "registrationNumber": {
@@ -526,7 +532,8 @@
     "testAccountsHelp": "Visibles hors production seulement : un clic ouvre la session.",
     "register": "Créer mon école",
     "registerTitle": "Votre école n'est pas encore sur opti-school ?",
-    "schoolSignIn": "Aller à la connexion de mon école"
+    "schoolSignIn": "Aller à la connexion de mon école",
+    "unknownSchool": "Cette adresse ne correspond à aucune école ouverte. Vous pouvez vous connecter ici avec votre adresse e-mail."
   },
   "forgot": {
     "title": "Mot de passe oublié",
@@ -882,7 +889,7 @@
     "birthPlace": "Lieu de naissance",
     "neighborhood": "Quartier (facultatif)",
     "photo": "Photo (facultative)",
-    "photoHelp": "PNG ou JPEG. Elle est réduite à 512 px.",
+    "photoHelp": "PNG, JPEG, WEBP, GIF ou AVIF. Elle est réduite à 512 px.",
     "photoAlt": "Aperçu de la photo",
     "noPhoto": "Pas de photo",
     "fatherFirstName": "Prénom du père",
@@ -908,7 +915,9 @@
       "number": "Matricule",
       "photoFailed": "La photo n'a pas pu être enregistrée. Vous pourrez l'ajouter depuis le dossier de l'élève.",
       "again": "Inscrire un autre élève"
-    }
+    },
+    "choosePhoto": "Choisir une photo",
+    "changePhoto": "Changer la photo"
   },
   "import": {
     "title": "Importer des élèves",
@@ -1411,8 +1420,7 @@
   "dashboard": {
     "title": "Effectif comptable",
     "intro": "Élèves actifs et argent de l'année {{year}}. Seuls les reçus validés sont comptés.",
-    "noYear": "Aucune année scolaire",
-    "noYearHelp": "Créez une année scolaire dans les classes pour voir le tableau de bord.",
+    "noYearHelp": "L'effectif et l'argent de l'année s'afficheront ici dès que la première année scolaire sera créée.",
     "headcount": {
       "students": "Élèves actifs",
       "new": "Nouveaux",
@@ -1442,7 +1450,8 @@
     },
     "toRecovery": "Voir le recouvrement par élève",
     "hideEmpty": "Masquer les classes sans élève",
-    "noClass": "Aucune classe à afficher."
+    "noClass": "Aucune classe à afficher.",
+    "createYear": "Créer l'année scolaire"
   },
   "academics": {
     "intro": "Notes, bulletins et présences de l'année {{year}}.",
@@ -2803,7 +2812,7 @@
       "submit": "Publier",
       "choose": "Choisir des photos",
       "change": "cliquez pour en changer",
-      "fileHint": "JPEG ou PNG, 10 Mo au plus par photo, {{max}} photos à la fois. Vous pouvez aussi les déposer ici.",
+      "fileHint": "PNG, JPEG ou WEBP, 10 Mo au plus par photo, {{max}} photos à la fois. Vous pouvez aussi les déposer ici.",
       "add": "Ajouter d'autres photos",
       "captionHelp": "La légende, la classe et la date valent pour toutes les photos choisies.",
       "selected_one": "{{count}} photo choisie",

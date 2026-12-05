@@ -81,6 +81,7 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 - Aucun pays par défaut (décision du 04/12/2026) : un numéro saisi sans indicatif dans l'école prend celui du pays de l'école.
 - À la création du compte, un email contient un lien à usage unique pour définir le mot de passe (expiration **(hypothèse : 48 h)**).
 - Le menu n'affiche que les modules permis par mon rôle et mes mandats.
+- Chaque école a sa page de connexion `/ecole/<code>` (décision du 05/12/2026) : elle montre le nom de l'école et connecte à cette école seule, sans choix d'école ; c'est le lien de tous les e-mails de l'école. Les e-mails ont une mise en page commune, et un code de connexion s'y lit en grand, groupé par trois chiffres.
 
 **US-02 (M) Année scolaire.** En tant qu'utilisateur, je choisis l'année scolaire active pour que tous les écrans filtrent sur elle.
 
@@ -110,6 +111,7 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 - Taux de recouvrement = encaissé ÷ attendu, arrondi à l'entier.
 - Répartition des élèves en soldés / partiels / impayés / sans frais dus.
 - Tableaux par section et par classe ; option « masquer les classes sans élève » ; bouton « Élèves » vers la liste filtrée.
+- Sans année scolaire, l'accueil montre déjà les indicateurs de l'école (décision du 05/12/2026) : comptes actifs, invitations en attente, membres du personnel, sections ouvertes, années scolaires ; le tableau de l'année propose de créer l'année scolaire.
 
 ### 4.3 Élèves
 
@@ -263,7 +265,7 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 - En tant que directeur, je fixe le thème par défaut de l'école et je peux limiter la liste proposée.
 - Tous les thèmes respectent un contraste de 4,5:1 sur le texte, vérifié en CI.
 
-**US-46 (S) Identité de l'école.** En tant que directeur, je choisis la couleur de marque (§10), je dépose le logo (réduit à 256 px), le nom court et la photo d'accueil ; ils remplacent ceux de la plateforme dans le menu, les reçus PDF et les exports.
+**US-46 (S) Identité de l'école.** En tant que directeur, je choisis la couleur de marque (§10), je dépose le logo (PNG, JPEG, WEBP, GIF ou AVIF, réduit à 256 px et stocké en PNG : décision du 05/12/2026), le nom court et la photo d'accueil ; ils remplacent ceux de la plateforme dans le menu, les reçus PDF et les exports.
 
 **US-47 (M) Fichiers.** En tant qu'utilisateur, je dépose photos d'élèves, pièces de dossier, justificatifs de dépense et images d'annonce ; je ne vois jamais un fichier d'une autre école et je télécharge par un lien signé valable 15 min.
 
@@ -274,7 +276,7 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 - Un seul formulaire : nom de l'école, code (3 à 20 lettres minuscules, chiffres ou `_`, commençant par une lettre, disponibilité vérifiée en direct ; minuscules : décision du 05/12/2026), pays (liste avec recherche, tous les pays du catalogue : décision du 04/12/2026), email du responsable, mot de passe et confirmation, captcha Cloudflare Turnstile (décision du 05/12/2026).
 - Le bouton de création reste actif : un envoi incomplet signale chaque champ à corriger (décision du 05/12/2026).
 - L'envoi est idempotent (un double clic ne crée pas deux écoles) et limité (5 essais par 15 min par IP et par email).
-- La validation lance le même provisionnement que US-43 avec l'origine `SELF_REGISTRATION` ; l'écran de succès indique si l'email de bienvenue est parti et mène à la connexion.
+- La validation lance le même provisionnement que US-43 avec l'origine `SELF_REGISTRATION` ; l'écran de succès indique si l'email de bienvenue est parti et mène à la connexion de l'école (`/ecole/<code>`, décision du 05/12/2026).
 - Toujours ouverte, sans drapeau (décision du 04/12/2026) : c'est la seule façon d'ouvrir une école ; toute école inscrite apparaît aussitôt dans Atlas (US-56).
 - Après la première connexion, un assistant de démarrage guide : apparence (thème, couleur, logo), classes, grille de frais, import des élèves.
 

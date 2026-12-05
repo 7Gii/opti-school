@@ -16,6 +16,7 @@ import {
 } from '../../common/auth/sessions.js';
 import { type AccessClaims, signAccessToken } from '../../common/auth/tokens.js';
 import { AppError } from '../../common/errors/app-error.js';
+import { renderMail, spacedCode } from '../../common/mail/layout.js';
 import { sendMail } from '../../common/mail/mailer.js';
 import { emulationFor } from '../../config/emulation.js';
 import { env } from '../../config/env.js';
@@ -140,7 +141,17 @@ export async function login(
     to: user.email,
     template: 'ATLAS_MFA_CODE',
     subject: 'opti-school Atlas : votre code de connexion',
-    text: `Votre code de connexion est ${code}. Il est valable 10 minutes. Si vous n'êtes pas à l'origine de cette connexion, changez votre mot de passe.`,
+    ...renderMail({
+      preview: `Votre code de connexion : ${spacedCode(code)}`,
+      title: 'Votre code de connexion',
+      paragraphs: [
+        'Pour terminer votre connexion à Atlas, la console de la plateforme, saisissez ce code :',
+      ],
+      code,
+      note: "Il est valable 10 minutes et ne sert qu'une fois.",
+      footer:
+        "Si vous n'êtes pas à l'origine de cette connexion, changez votre mot de passe : quelqu'un d'autre le connaît.",
+    }),
   });
   return { mfaRequired: true, challengeId };
 }
@@ -231,7 +242,21 @@ export async function invitePlatformUser(
     to: user.email,
     template: 'ATLAS_INVITATION',
     subject: 'opti-school Atlas : créez votre mot de passe',
-    text: `Bonjour ${user.firstName}, un compte Atlas vous attend. Créez votre mot de passe avec ce lien, valable 3 jours et utilisable une seule fois : ${env().WEB_APP_URL}/atlas/invitation?token=${token}`,
+    ...renderMail({
+      preview: 'Un compte Atlas vous attend.',
+      title: 'Votre compte Atlas vous attend',
+      greeting: `Bonjour ${user.firstName},`,
+      paragraphs: [
+        "Un compte vous est ouvert sur Atlas, la console de la plateforme opti-school. Choisissez votre mot de passe pour l'activer.",
+      ],
+      action: {
+        label: 'Créer mon mot de passe',
+        url: `${env().WEB_APP_URL}/atlas/invitation?token=${token}`,
+      },
+      note: "Ce lien est valable 3 jours et ne sert qu'une fois.",
+      details: [{ label: 'Identifiant', value: user.email }],
+      footer: "Si vous n'attendiez pas ce compte, ignorez ce message.",
+    }),
   });
   return profile(user);
 }

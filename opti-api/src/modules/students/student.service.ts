@@ -1,11 +1,9 @@
-import sharp from 'sharp';
-
 import { record } from '../../common/audit/audit.js';
 import { type Actor } from '../../common/auth/authorize.js';
 import { normalizePhone } from '../../common/auth/identifier.js';
 import { type SchoolContext } from '../../common/auth/school-context.js';
 import { AppError, notFound } from '../../common/errors/app-error.js';
-import { detectFileType } from '../../common/storage/file-type.js';
+import { reducePicture } from '../../common/storage/picture.js';
 import { type Db, withTenant } from '../../db/tenant.js';
 import {
   type DownloadLink,
@@ -703,7 +701,7 @@ async function setPhotoAttachment(
   });
 }
 
-/** Photo of a student: a PNG or JPEG picture, reduced to 512 px and stored as JPEG (US-08). */
+/** Photo of a student: a picture reduced to 512 px and stored as JPEG (US-08). */
 export async function setStudentPhoto(
   school: SchoolContext,
   actor: Actor,
@@ -711,21 +709,12 @@ export async function setStudentPhoto(
   file: { name: string; content: Buffer },
   correlationId: string,
 ): Promise<Student> {
-  const type = detectFileType(file.content);
-  if (!type || !type.contentType.startsWith('image/'))
-    throw new AppError('FILE_TYPE_REFUSED', 415, 'The photo must be a PNG or JPEG picture');
-  let reduced: Buffer;
-  try {
-    // The metadata of the camera (place, device) are not kept.
-    reduced = await sharp(file.content, { limitInputPixels: MAX_PIXELS })
-      .rotate()
-      .resize(PHOTO_SIZE, PHOTO_SIZE, { fit: 'inside', withoutEnlargement: true })
-      .flatten({ background: '#ffffff' })
-      .jpeg({ quality: 85 })
-      .toBuffer();
-  } catch {
-    throw new AppError('FILE_TYPE_REFUSED', 415, 'The picture could not be read');
-  }
+  const reduced = await reducePicture(file.content, {
+    size: PHOTO_SIZE,
+    format: 'jpeg',
+    quality: 85,
+    maxPixels: MAX_PIXELS,
+  });
   const before = await withTenant(school, (db) => findPhoto(db, studentId));
   const attachment = await uploadFile(
     school,

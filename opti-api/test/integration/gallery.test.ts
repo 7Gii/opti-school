@@ -91,7 +91,7 @@ describe('TP-53 gallery of the school (US-06)', () => {
     expect(
       (await h.upload('/gallery/photos', DIRECTOR, { yearId: h.id('year') }, pdf, 'a.pdf')).body
         .code,
-    ).toBe('FILE_TYPE_REFUSED');
+    ).toBe('PICTURE_TYPE_REFUSED');
     expect(
       (
         await h.upload(

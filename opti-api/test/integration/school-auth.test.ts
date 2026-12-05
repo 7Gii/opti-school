@@ -303,6 +303,42 @@ describe('one account, two schools (TP-10)', () => {
     expect(emails).not.toContain(DIRECTOR);
   });
 
+  it('signs in to the school of the link without asking which one (05/12/2026)', async () => {
+    const step = await call('POST', '/auth/login', {
+      body: { email: SHARED_EMAIL, password: PASSWORD, schoolCode: 'SOUTH' },
+    });
+    expect(step.body.next).toBe('SESSION');
+    const me = await call('GET', '/me', { token: step.body.accessToken as string });
+    expect(me.body).toMatchObject({ school: { code: 'south' } });
+
+    // An account of another school is refused like a wrong password.
+    const elsewhere = await call('POST', '/auth/login', {
+      body: { email: 'director@south.example.org', password: PASSWORD, schoolCode: 'north' },
+    });
+    expect(elsewhere.status).toBe(401);
+    expect(elsewhere.body.code).toBe('INVALID_CREDENTIALS');
+  });
+
+  it('gives the name of an open school only, for its sign-in page', async () => {
+    const found = await call('GET', '/auth/schools/North');
+    expect(found.status).toBe(200);
+    expect(found.body).toEqual({ code: 'north', name: 'School north' });
+    expect((await call('GET', '/auth/schools/nowhere')).status).toBe(404);
+    expect((await call('GET', '/auth/schools/1bad')).status).toBe(404);
+  });
+
+  it('points the e-mails at the sign-in of the school, with the code spaced out', async () => {
+    // The last invitation may come from any school of this file: its own code is in its link.
+    const invitation = lastMail('SCHOOL_INVITATION');
+    const [schoolLine] = invitation.text.split('\n');
+    expect(invitation.text).toContain(`/ecole/${schoolLine?.replace('School ', '') ?? ''}`);
+    expect(invitation.html).toContain('Créer mon mot de passe');
+    await call('POST', '/auth/login', { body: { email: DIRECTOR, password: PASSWORD } });
+    const mfa = lastMail('SCHOOL_MFA_CODE');
+    const code = /(\d{6})/.exec(mfa.text)?.[1] ?? '';
+    expect(mfa.html).toContain(`${code.slice(0, 3)} ${code.slice(3)}`);
+  });
+
   it('refuses a school the password did not open', async () => {
     const step = await call('POST', '/auth/login', {
       body: { email: SHARED_EMAIL, password: PASSWORD },

@@ -77,6 +77,8 @@ export const router = createBrowserRouter([
     ],
   },
   { path: 'login', element: <LoginPage /> },
+  // Address of the sign-in of one school, sent in its e-mails (decision of 05/12/2026).
+  { path: 'ecole/:code', element: <LoginPage /> },
   { path: 'register', element: <RegisterPage /> },
   { path: 'forgot-password', element: <ForgotPasswordPage /> },
   { path: 'set-password', element: <SetPasswordPage /> },

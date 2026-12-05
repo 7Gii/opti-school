@@ -5,11 +5,10 @@ import { Link } from 'react-router';
 import { ErrorNote } from '../../components/ErrorNote';
 import { MoneyAmount } from '../../components/MoneyAmount';
 import { SearchableSelect } from '../../components/SearchableSelect';
-import { EmptyState } from '../../components/States';
 import { hasPermission, useSession } from '../auth/session';
 import { AggregateTable } from '../recovery/AggregateTable';
 import { type Aggregate, useFinanceDashboard } from '../recovery/recovery-api';
-import { useActiveYear, useSections } from '../structure/structure-api';
+import { useActiveYear, useSections, useYears } from '../structure/structure-api';
 
 const DISTRIBUTION = [
   { key: 'settled', count: 'settledCount', bar: 'bg-success' },
@@ -33,17 +32,34 @@ const cascade = (total: Aggregate) =>
 export function FinanceDashboard() {
   const { t } = useTranslation();
   const me = useSession((state) => state.me);
+  const years = useYears();
   const year = useActiveYear();
   const sections = useSections();
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [hidesEmpty, setHidesEmpty] = useState(true);
   const finance = useFinanceDashboard(year?.schoolYearId ?? null, sectionId);
   const data = finance.data;
+  // Nothing is said of the year before the years are read: no "no year" while they load.
+  if (!years.data) return <ErrorNote error={years.error} />;
+  // Before the first school year: one line says what will show here, and where to start.
   if (!year)
     return (
-      <div className="card">
-        <EmptyState title={t('dashboard.noYear')}>{t('dashboard.noYearHelp')}</EmptyState>
-      </div>
+      <section
+        aria-labelledby="dashboard-no-year"
+        className="card flex flex-wrap items-center justify-between gap-3 p-5"
+      >
+        <div>
+          <h2 id="dashboard-no-year" className="text-lg font-semibold">
+            {t('dashboard.title')}
+          </h2>
+          <p className="text-sm text-fg-muted">{t('dashboard.noYearHelp')}</p>
+        </div>
+        {hasPermission(me, 'SCHOOL_SETTINGS_MANAGE') ? (
+          <Link to="/classes" className="btn">
+            {t('dashboard.createYear')}
+          </Link>
+        ) : null}
+      </section>
     );
   if (!data) return <ErrorNote error={finance.error} />;
   const { total, currencyCode } = data;

@@ -252,6 +252,9 @@ describe('Self-registration (TP-16)', () => {
     expect(created.body).toMatchObject({ code: 'regone', welcomeMailSent: true });
     expect(lastMail('SCHOOL_WELCOME').to).toBe(email);
     expect(lastMail('SCHOOL_WELCOME').text).not.toContain(PASSWORD);
+    // The welcome link opens the sign-in of this school (decision of 05/12/2026).
+    expect(lastMail('SCHOOL_WELCOME').text).toContain('/ecole/regone');
+    expect(lastMail('SCHOOL_WELCOME').html).toContain('href="http');
     expect((await call('GET', '/auth/register/code-available?code=REGONE')).body.available).toBe(
       false,
     );

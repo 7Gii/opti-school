@@ -220,8 +220,18 @@ describe('school identity (TP-20)', () => {
   it('reduces the logo to 256 px, shows it to every account and removes it', async () => {
     const refused = await sendLogo('DIRECTOR', Buffer.from('%PDF-1.7\nnot a picture'));
     expect(refused.status).toBe(415);
-    expect(refused.body.code).toBe('FILE_TYPE_REFUSED');
+    expect(refused.body.code).toBe('PICTURE_TYPE_REFUSED');
     expect((await call('GET', '/school/logo-url', 'TEACHER')).body).toEqual({ logo: null });
+    // A damaged picture is told apart from a format not accepted.
+    const damaged = await sendLogo('DIRECTOR', (await picture(40, 40)).subarray(0, 60));
+    expect([damaged.status, damaged.body.code]).toEqual([415, 'PICTURE_UNREADABLE']);
+    // A WEBP, often saved as ".png" by a browser, is accepted and stored as PNG (05/12/2026).
+    const webp = await sharp({
+      create: { width: 300, height: 300, channels: 3, background: { r: 20, g: 90, b: 160 } },
+    })
+      .webp()
+      .toBuffer();
+    expect((await sendLogo('DIRECTOR', webp)).status).toBe(201);
 
     const first = await sendLogo('DIRECTOR', await picture(1200, 600));
     expect(first.status).toBe(201);
@@ -245,5 +255,20 @@ describe('school identity (TP-20)', () => {
     expect(removed.body.hasLogo).toBe(false);
     expect((await active()).rowCount).toBe(0);
     expect((await call('GET', '/school/logo-url', 'DIRECTOR')).body).toEqual({ logo: null });
+  });
+});
+
+describe('indicators of the school before its first year (05/12/2026)', () => {
+  it('counts the team and the sections without a school year, to those who read the dashboard', async () => {
+    expect((await call('GET', '/dashboard/school', 'TEACHER')).status).toBe(403);
+    const indicators = await call('GET', '/dashboard/school', 'DIRECTOR');
+    expect(indicators.status).toBe(200);
+    // Two accounts, no year, the four sections of a new school; no STAFF module: no staff count.
+    expect(indicators.body).toEqual({
+      accounts: { active: 2, invited: 0 },
+      staffCount: null,
+      sectionCount: 4,
+      yearCount: 0,
+    });
   });
 });

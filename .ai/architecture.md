@@ -57,7 +57,10 @@ Voir `rules.md` §6 et §12. Briques communes (`common/auth/`, faites à l'étap
 | `rate-limiter.ts` | 5 tentatives par 15 min par IP et par compte, `TOO_MANY_ATTEMPTS` + `Retry-After` |
 | `one-time.ts` | code du second facteur (6 chiffres, 10 min, 5 essais) et liens à usage unique |
 | `authenticate.ts` | `requirePlatformUser` : refuse tout jeton `SCHOOL_USER` sur `/atlas/*` |
-| `common/mail/mailer.ts` | e-mail transactionnel Brevo, ou journal sous l'émulation `mailLog` |
+| `common/mail/mailer.ts` | e-mail transactionnel Brevo (`textContent` et `htmlContent`), ou journal sous l'émulation `mailLog` |
+| `common/mail/layout.ts` | `renderMail` : mise en page commune des e-mails (décision du 05/12/2026), HTML aux couleurs du thème `encre` (styles en ligne, valeurs échappées, liens http(s) seulement) et texte tirés du même contenu ; code à usage unique en grand, groupé par trois |
+| `common/links.ts` | `schoolSignInUrl(code)` : connexion d'une école, `WEB_APP_URL/ecole/<code>`, lien des e-mails de l'école |
+| `common/storage/picture.ts` | `reducePicture` : image envoyée (PNG, JPEG, WEBP, GIF, AVIF lus par leur signature) réduite et stockée en PNG ou JPEG ; refus `PICTURE_TYPE_REFUSED` ou `PICTURE_UNREADABLE` |
 
 Routes Atlas (`modules/atlas-auth`, préfixe `/api/v1/atlas`) : `POST /auth/login` (mot de passe,
 renvoie `mfaRequired` et `challengeId`), `POST /auth/mfa/verify`, `POST /auth/refresh`,
@@ -91,7 +94,9 @@ créent une avec le corps `sheet` (`gender`, `jobTitle`, `phone` si le compte n'
 tenu par un autre compte déjà rattaché répond `IDENTIFIER_TAKEN`.
 
 Routes (`modules/auth`, `modules/users`, `modules/mandates`, préfixe `/api/v1`) :
-`POST /auth/login` (renvoie `next` : `SESSION`, `MFA` ou `CHOOSE_SCHOOL`),
+`POST /auth/login` (renvoie `next` : `SESSION`, `MFA` ou `CHOOSE_SCHOOL` ; avec `schoolCode`, venu de
+la page `/ecole/<code>`, seule cette école est essayée), `GET /auth/schools/:code` (public, limité :
+nom d'une école ouverte pour sa page de connexion, sinon `NOT_FOUND`),
 `POST /auth/choose-school`, `POST /auth/mfa/verify`, `POST /auth/refresh`, `POST /auth/logout`,
 `POST /auth/forgot-password`, `POST /auth/set-password`, `GET /me`, `PATCH /me` (thème et mode),
 `GET /users`, `POST /users` (invitation), `PUT /users/:id/roles`, `POST /users/:id/disable`, `/enable` et `/invitation` (jamais sur son propre compte ; un directeur actif reste toujours), `GET /mandates`, `POST /mandates`,
@@ -301,7 +306,7 @@ Identité de l'école (étape 0.8, `modules/school`) : `PUT /school/brand` déri
 paires de contraste ; sinon refus `BRAND_COLOR_REFUSED` (422) avec `details.reason`
 (`COLOR_WITHOUT_HUE`, `CONTRAST_UNREACHABLE`). `dryRun` répond sans enregistrer (aperçu).
 `PATCH /school` règle le nom, le thème par défaut et les thèmes permis (recopiés dans
-`public.schools`). `POST /school/logo` réduit l'image (PNG ou JPEG) à 256 px avec `sharp` et la
+`public.schools`). `POST /school/logo` réduit l'image (PNG, JPEG, WEBP, GIF ou AVIF, `reducePicture`) à 256 px en PNG et la
 range en classe `branding` ; `GET /school/logo-url` sert le lien signé à tout compte. `GET /me`
 porte `allowedThemes`, `brandTokens`, `hasLogo`. Côté web, le thème `marque` est une feuille de
 style injectée depuis ces jetons (`theme/brand.ts`, seuls des `oklch()` y entrent) ; un compte

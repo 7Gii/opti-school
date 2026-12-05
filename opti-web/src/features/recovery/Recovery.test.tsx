@@ -114,6 +114,13 @@ describe('Recovery, reminders and finance dashboard', () => {
         }),
       '/recovery/overview': () => jsonReply(200, OVERVIEW),
       '/dashboard/finance': () => jsonReply(200, OVERVIEW),
+      '/dashboard/school': () =>
+        jsonReply(200, {
+          accounts: { active: 2, invited: 0 },
+          staffCount: null,
+          sectionCount: 1,
+          yearCount: 1,
+        }),
       '/recovery/students/query': () =>
         jsonReply(200, { items: [STUDENT], total: 1, currencyCode: 'GNF' }),
       '/recovery/reminders': (call) =>
@@ -253,7 +260,7 @@ describe('Recovery, reminders and finance dashboard', () => {
     signedInAs(DIRECTOR);
     await router.navigate('/');
     open();
-    await screen.findByText('API joignable');
+    await screen.findByText(/Votre menu, à gauche/);
     expect(screen.queryByRole('heading', { name: 'Effectif comptable' })).toBeNull();
     expect(calls.some((call) => call.path === '/dashboard/finance')).toBe(false);
   });

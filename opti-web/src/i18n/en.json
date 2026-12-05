@@ -35,13 +35,15 @@
   "home": {
     "title": "Welcome to opti-school",
     "intro": "Welcome. Your menu, on the left, opens the modules of your school.",
-    "apiStatus": "API status",
-    "apiOk": "API reachable",
-    "apiDown": "API unreachable",
-    "stage": "Environment",
-    "emulations": "Active emulations",
-    "none": "None",
-    "hello": "Hello"
+    "hello": "Hello",
+    "school": {
+      "title": "Your school",
+      "activeAccounts": "Active accounts",
+      "invitedAccounts": "Pending invitations",
+      "staff": "Staff members",
+      "sections": "Open sections",
+      "years": "School years"
+    }
   },
   "appearance": {
     "themes": "Themes",
@@ -100,6 +102,8 @@
     "MODULE_DISABLED": "This module is not switched on for your school.",
     "THEME_UNKNOWN": "This theme does not exist.",
     "FILE_TYPE_REFUSED": "File type refused. Accepted formats: PDF, JPEG, PNG, DOCX, XLSX.",
+    "PICTURE_TYPE_REFUSED": "Picture format not accepted. Choose a PNG, JPEG, WEBP, GIF or AVIF picture; an iPhone HEIC photo must first be exported as JPEG.",
+    "PICTURE_UNREADABLE": "This picture could not be read: the file may be damaged. Save it again, then retry.",
     "FILE_TOO_LARGE": "File too large (10 MB at most).",
     "FILE_REJECTED": "The antivirus refused this file.",
     "FILE_EMPTY": "This file is empty.",
@@ -358,11 +362,13 @@
       },
       "logo": {
         "title": "Logo",
-        "help": "PNG or JPEG picture, 10 MB at most. It is reduced to 256 px and shown at the top of the menu.",
+        "help": "Picture of 10 MB at most (PNG, JPEG, WEBP, GIF or AVIF), reduced to 256 px and shown at the top of the menu.",
         "choose": "Choose a picture",
         "remove": "Remove logo",
         "none": "No logo",
-        "alt": "School logo"
+        "alt": "School logo",
+        "change": "Change the picture",
+        "sending": "Sending..."
       }
     },
     "registrationNumber": {
@@ -526,7 +532,8 @@
     "testAccountsHelp": "Shown outside production only: one click opens the session.",
     "register": "Create my school",
     "registerTitle": "Is your school not on opti-school yet?",
-    "schoolSignIn": "Go to my school sign-in"
+    "schoolSignIn": "Go to my school sign-in",
+    "unknownSchool": "This address matches no open school. You can sign in here with your e-mail address."
   },
   "forgot": {
     "title": "Forgotten password",
@@ -882,7 +889,7 @@
     "birthPlace": "Place of birth",
     "neighborhood": "Neighbourhood (optional)",
     "photo": "Photo (optional)",
-    "photoHelp": "PNG or JPEG. It is reduced to 512 px.",
+    "photoHelp": "PNG, JPEG, WEBP, GIF or AVIF. It is reduced to 512 px.",
     "photoAlt": "Preview of the photo",
     "noPhoto": "No photo",
     "fatherFirstName": "First name of the father",
@@ -908,7 +915,9 @@
       "number": "Registration number",
       "photoFailed": "The photo could not be saved. You can add it from the file of the student.",
       "again": "Enroll another student"
-    }
+    },
+    "choosePhoto": "Choose a photo",
+    "changePhoto": "Change the photo"
   },
   "import": {
     "title": "Import students",
@@ -1411,8 +1420,7 @@
   "dashboard": {
     "title": "Accounting headcount",
     "intro": "Active students and money of year {{year}}. Only validated receipts are counted.",
-    "noYear": "No school year",
-    "noYearHelp": "Create a school year in the classes to see the dashboard.",
+    "noYearHelp": "The headcount and the money of the year will show here once the first school year is created.",
     "headcount": {
       "students": "Active students",
       "new": "New",
@@ -1442,7 +1450,8 @@
     },
     "toRecovery": "See the recovery by student",
     "hideEmpty": "Hide classes without students",
-    "noClass": "No class to show."
+    "noClass": "No class to show.",
+    "createYear": "Create the school year"
   },
   "academics": {
     "intro": "Grades, report cards and attendance of {{year}}.",
@@ -2803,7 +2812,7 @@
       "submit": "Publish",
       "choose": "Choose photos",
       "change": "click to change it",
-      "fileHint": "JPEG or PNG, 10 MB at most per photo, {{max}} photos at a time. You can also drop them here.",
+      "fileHint": "PNG, JPEG or WEBP, 10 MB at most per photo, {{max}} photos at a time. You can also drop them here.",
       "add": "Add more photos",
       "captionHelp": "The caption, the class and the date apply to every chosen photo.",
       "selected_one": "{{count}} photo chosen",

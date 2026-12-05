@@ -108,9 +108,18 @@ async function follow(reply: StepReply): Promise<LoginStep> {
   return { next: 'SESSION' };
 }
 
-/** Sign-in by e-mail only (decision of 04/12/2026): a phone number is a contact detail. */
-export const signIn = async (email: string, password: string): Promise<LoginStep> =>
-  follow(await post<StepReply>('/login', { email, password }));
+/**
+ * Sign-in by e-mail only (decision of 04/12/2026): a phone number is a contact detail. From the
+ * page of a school (/ecole/<code>), only that school is tried.
+ */
+export const signIn = async (
+  email: string,
+  password: string,
+  schoolCode?: string,
+): Promise<LoginStep> =>
+  follow(
+    await post<StepReply>('/login', { email, password, ...(schoolCode ? { schoolCode } : {}) }),
+  );
 
 export const chooseSchool = async (selectionToken: string, schoolId: string): Promise<LoginStep> =>
   follow(await post<StepReply>('/choose-school', { selectionToken, schoolId }));

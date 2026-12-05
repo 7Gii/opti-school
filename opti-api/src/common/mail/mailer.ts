@@ -9,6 +9,8 @@ export interface Mail {
   template: string;
   subject: string;
   text: string;
+  /** HTML version, from renderMail (common/mail/layout.ts); the text version stays beside it. */
+  html?: string;
 }
 
 const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
@@ -45,6 +47,7 @@ export async function sendMail(mail: Mail): Promise<void> {
       to: [{ email: mail.to }],
       subject: mail.subject,
       textContent: mail.text,
+      ...(mail.html ? { htmlContent: mail.html } : {}),
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });

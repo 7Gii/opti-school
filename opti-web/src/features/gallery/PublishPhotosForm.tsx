@@ -9,6 +9,7 @@ import { SearchableSelect } from '../../components/SearchableSelect';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TextField } from '../../components/TextField';
 import { GalleryIcon, RemoveIcon } from '../../icons';
+import { PICTURE_ACCEPT, PICTURE_TYPES } from '../../lib/pictures';
 import { formatBytes } from '../settings/StorageCard';
 import { GALLERY_KEY, publishPhoto } from './gallery-api';
 
@@ -16,7 +17,6 @@ import { GALLERY_KEY, publishPhoto } from './gallery-api';
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 /** Photos sent in one go: each is its own request, so the sheet stays short to follow. */
 export const MAX_PHOTOS = 20;
-const ACCEPTED = ['image/jpeg', 'image/png'];
 
 interface Picked {
   /** Tells two files apart, and the same file chosen twice. */
@@ -74,8 +74,8 @@ export function PublishPhotosForm({
     const problems: string[] = [];
     for (const file of files) {
       if (known.has(idOf(file))) continue;
-      if (!ACCEPTED.includes(file.type)) {
-        problems.push(`${file.name} : ${t('errors.FILE_TYPE_REFUSED')}`);
+      if (!PICTURE_TYPES.includes(file.type)) {
+        problems.push(`${file.name} : ${t('errors.PICTURE_TYPE_REFUSED')}`);
       } else if (file.size > MAX_PHOTO_BYTES) {
         problems.push(`${file.name} : ${t('errors.FILE_TOO_LARGE')}`);
       } else if (picked.length + kept.length >= MAX_PHOTOS) {
@@ -167,7 +167,7 @@ export function PublishPhotosForm({
             type="file"
             multiple
             required
-            accept={ACCEPTED.join(',')}
+            accept={PICTURE_ACCEPT}
             aria-labelledby={`${id}-label`}
             aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
             aria-invalid={error ? true : undefined}

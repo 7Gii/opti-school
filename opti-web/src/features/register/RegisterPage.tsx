@@ -147,7 +147,7 @@ export function RegisterPage() {
           <p className="text-sm text-fg-muted">
             {register.data.welcomeMailSent ? t('register.mailSent') : t('register.mailNotSent')}
           </p>
-          <Link to="/login" className="btn self-start">
+          <Link to={`/ecole/${register.data.code}`} className="btn self-start">
             {t('login.submit')}
           </Link>
         </div>

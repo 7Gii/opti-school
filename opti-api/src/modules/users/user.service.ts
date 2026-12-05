@@ -10,7 +10,9 @@ import { type Role } from '../../common/auth/permissions.js';
 import { type SchoolContext } from '../../common/auth/school-context.js';
 import { AppError, notFound } from '../../common/errors/app-error.js';
 import { isUniqueViolation } from '../../common/errors/pg.js';
+import { renderMail } from '../../common/mail/layout.js';
 import { sendMail } from '../../common/mail/mailer.js';
+import { schoolSignInUrl } from '../../common/links.js';
 import { env } from '../../config/env.js';
 import { type Db, withTenant } from '../../db/tenant.js';
 import {
@@ -127,11 +129,28 @@ export async function sendInvitation(school: SchoolContext, user: SchoolUser): P
   const link = `${env().WEB_APP_URL}/set-password?token=${token}`;
   // Every account has an e-mail (decision of 04/12/2026): the invitation never goes by SMS.
   if (!user.email) return;
+  const signIn = schoolSignInUrl(school.code);
   await sendMail({
     to: user.email,
     template: 'SCHOOL_INVITATION',
     subject: `${school.name} : créez votre mot de passe`,
-    text: `Bonjour ${user.firstName}, ${school.name} vous a ouvert un compte opti-school. Créez votre mot de passe avec ce lien, valable 3 jours et utilisable une seule fois : ${link}`,
+    ...renderMail({
+      preview: `${school.name} vous a ouvert un compte.`,
+      schoolName: school.name,
+      title: 'Votre compte vous attend',
+      greeting: `Bonjour ${user.firstName},`,
+      paragraphs: [
+        `${school.name} vous a ouvert un compte sur opti-school. Choisissez votre mot de passe pour l'activer.`,
+      ],
+      action: { label: 'Créer mon mot de passe', url: link },
+      note: "Ce lien est valable 3 jours et ne sert qu'une fois.",
+      details: [
+        { label: 'Identifiant', value: user.email },
+        { label: 'Adresse de connexion, ensuite', value: signIn, url: signIn },
+      ],
+      footer:
+        "Si vous ne connaissez pas cette école, ignorez ce message : aucun compte ne s'ouvre sans mot de passe.",
+    }),
   });
 }
 

@@ -7,9 +7,10 @@ import { sha256 } from '../../common/auth/sessions.js';
 import { findCountry } from '../../common/countries.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { logger } from '../../common/logger.js';
+import { renderMail } from '../../common/mail/layout.js';
 import { sendMail } from '../../common/mail/mailer.js';
+import { schoolSignInUrl } from '../../common/links.js';
 import { redis } from '../../common/redis.js';
-import { env } from '../../config/env.js';
 import { isValidSchoolCode } from '../../db/schema-names.js';
 import { withPublic, withTenant } from '../../db/tenant.js';
 import { provisionSchool } from '../schools/provisioning.service.js';
@@ -79,11 +80,30 @@ async function open(input: Registration, correlationId: string): Promise<Registr
 
   let welcomeMailSent = true;
   try {
+    // The link opens the sign-in of this school, not the one of the platform.
+    const signIn = schoolSignInUrl(school.code);
     await sendMail({
       to: input.email,
       template: 'SCHOOL_WELCOME',
       subject: `Bienvenue sur opti-school, ${input.schoolName}`,
-      text: `Bonjour ${input.firstName}, l'espace de ${input.schoolName} (code ${input.code}) est ouvert. Connectez-vous avec votre e-mail et votre mot de passe : ${env().WEB_APP_URL}/login`,
+      ...renderMail({
+        preview: `L'espace de ${input.schoolName} est ouvert.`,
+        schoolName: input.schoolName,
+        title: "L'espace de votre école est ouvert",
+        greeting: `Bonjour ${input.firstName},`,
+        paragraphs: [
+          `${input.schoolName} a son espace sur opti-school, et vous en êtes le directeur ou la directrice.`,
+          "Connectez-vous avec votre adresse e-mail et le mot de passe choisi à l'inscription, puis invitez votre équipe.",
+        ],
+        action: { label: 'Se connecter à mon école', url: signIn },
+        details: [
+          { label: "Code de l'école", value: school.code },
+          { label: 'Adresse de connexion', value: signIn, url: signIn },
+          { label: 'Identifiant', value: input.email },
+        ],
+        footer:
+          "Vous recevez cet e-mail parce que l'espace de cette école vient d'être ouvert avec votre adresse.",
+      }),
     });
   } catch (error) {
     // The school is open: a mail failure is shown on the success screen, never a rollback.

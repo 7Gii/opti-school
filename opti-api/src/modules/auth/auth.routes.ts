@@ -12,8 +12,10 @@ import {
 import { AppError } from '../../common/errors/app-error.js';
 import { emulationFor } from '../../config/emulation.js';
 import { env } from '../../config/env.js';
+import { normalizeSchoolCode } from '../../db/schema-names.js';
 import {
   chooseSchool,
+  findSchoolForSignIn,
   getMe,
   listTestAccounts,
   login,
@@ -50,7 +52,10 @@ function sendStep(res: Response, step: LoginStep): void {
 const loginBody = z.object({
   email: z.email().max(254),
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+  // Sign-in from the link of a school: only that school is tried.
+  schoolCode: z.string().trim().max(20).optional(),
 });
+const schoolCodeParam = z.object({ code: z.string().trim().min(1).max(20) });
 const chooseBody = z.object({ selectionToken: z.string().min(16).max(64), schoolId: z.uuid() });
 const mfaBody = z.object({
   challengeId: z.string().min(16).max(64),
@@ -85,6 +90,12 @@ export const authRouter = Router();
 
 authRouter.post('/auth/login', async (req, res) => {
   sendStep(res, await login(loginBody.parse(req.body), contextOf(req)));
+});
+
+// Public: the sign-in page of a school shows its name (decision of 05/12/2026).
+authRouter.get('/auth/schools/:code', async (req, res) => {
+  const { code } = schoolCodeParam.parse(req.params);
+  res.json(await findSchoolForSignIn(normalizeSchoolCode(code), req.ip ?? 'unknown'));
 });
 
 authRouter.post('/auth/choose-school', async (req, res) => {

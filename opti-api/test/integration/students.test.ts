@@ -355,7 +355,7 @@ describe('photo of a student (TP-24)', () => {
       .toBuffer();
     expect((await sendPhoto(TEACHER, ids.first ?? '', picture)).status).toBe(403);
     const refused = await sendPhoto(ACCOUNTANT, ids.first ?? '', Buffer.from('%PDF-1.7 no'));
-    expect([refused.status, refused.body.code]).toEqual([415, 'FILE_TYPE_REFUSED']);
+    expect([refused.status, refused.body.code]).toEqual([415, 'PICTURE_TYPE_REFUSED']);
     expect((await call('GET', `/students/${ids.first}/photo-url`, TEACHER)).body).toEqual({
       photo: null,
     });

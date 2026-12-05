@@ -7,10 +7,12 @@ import { z } from 'zod';
 
 import { ChoicePills } from '../../components/ChoicePills';
 import { ErrorNote } from '../../components/ErrorNote';
+import { FileButton } from '../../components/FileButton';
 import { FormField } from '../../components/FormField';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import { OkIcon } from '../../icons';
 import { ApiError } from '../../lib/api';
+import { PICTURE_ACCEPT } from '../../lib/pictures';
 import { useSession } from '../auth/session';
 import { CLASSES_KEY, fetchClasses, type SchoolYear } from '../structure/structure-api';
 import {
@@ -276,17 +278,18 @@ export function EnrollmentForm({ year, onDone }: EnrollmentFormProps) {
             )}
           </span>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={photoId} className="text-sm font-medium">
+            <span id={`${photoId}-label`} className="text-sm font-medium">
               {t('enrollment.photo')}
-            </label>
-            <input
-              id={photoId}
-              type="file"
-              accept="image/png,image/jpeg"
-              onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
-              className="max-w-full text-sm text-fg-muted file:mr-3 file:rounded-full file:border-[1.5px] file:border-input-border file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-fg"
+            </span>
+            <FileButton
+              label={photo ? t('enrollment.changePhoto') : t('enrollment.choosePhoto')}
+              accept={PICTURE_ACCEPT}
+              describedBy={`${photoId}-label ${photoId}-help`}
+              onFile={setPhoto}
             />
-            <p className="text-xs text-fg-muted">{t('enrollment.photoHelp')}</p>
+            <p id={`${photoId}-help`} className="text-xs text-fg-muted">
+              {t('enrollment.photoHelp')}
+            </p>
           </div>
         </div>
       </fieldset>
