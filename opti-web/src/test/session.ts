@@ -33,6 +33,7 @@ export const DIRECTOR: Me = {
     'PAYMENT_READ',
     'RECOVERY_READ',
     'USER_MANAGE',
+    'USER_SELF_ROLES',
     'SCHOOL_SETTINGS_MANAGE',
   ],
 };

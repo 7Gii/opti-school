@@ -6,7 +6,7 @@ import {
   normalizePhone,
 } from '../../common/auth/identifier.js';
 import { createLinkToken, INVITATION_TTL_SECONDS } from '../../common/auth/one-time.js';
-import { type Role } from '../../common/auth/permissions.js';
+import { effectivePermissions, type Role } from '../../common/auth/permissions.js';
 import { type SchoolContext } from '../../common/auth/school-context.js';
 import { AppError, notFound } from '../../common/errors/app-error.js';
 import { isUniqueViolation } from '../../common/errors/pg.js';
@@ -159,10 +159,16 @@ export const listSchoolUsers = (school: SchoolContext): Promise<UserListItem[]> 
 
 /**
  * The account a manager is about to change, read under the lock of the accounts. Nobody changes
- * its own roles nor its own status (rules.md section 12), whatever its permissions.
+ * its own status, and only a director its own roles (rules.md section 12), whatever its
+ * permissions: `isSelfAllowed` is given by changeRolesIn alone, which checks the director.
  */
-async function lockedTarget(db: Db, actor: Actor, userId: string): Promise<SchoolUser> {
-  if (userId === actor.userId)
+async function lockedTarget(
+  db: Db,
+  actor: Actor,
+  userId: string,
+  isSelfAllowed = false,
+): Promise<SchoolUser> {
+  if (userId === actor.userId && !isSelfAllowed)
     throw new AppError('USER_SELF_CHANGE', 403, 'Nobody changes its own account rights');
   await lockUsers(db);
   const user = await findUserById(db, userId);
@@ -174,6 +180,13 @@ async function lockedTarget(db: Db, actor: Actor, userId: string): Promise<Schoo
 async function assertDirectorLeft(db: Db, userId: string): Promise<void> {
   if ((await countOtherDirectors(db, userId)) === 0)
     throw new AppError('LAST_DIRECTOR', 409, 'The school would be left without a director');
+}
+
+/** Whether two sets of roles give the same permissions, mandates aside. */
+function sameRights(before: readonly Role[], after: readonly Role[]): boolean {
+  const kept = effectivePermissions(before, []);
+  const next = effectivePermissions(after, []);
+  return kept.size === next.size && [...kept].every((permission) => next.has(permission));
 }
 
 const oneUser = async (db: Db, userId: string): Promise<UserListItem> => {
@@ -196,8 +209,17 @@ export async function changeRolesIn(
   correlationId: string,
 ): Promise<UserListItem> {
   const wanted = [...new Set(roles)].sort();
-  const user = await lockedTarget(db, actor, userId);
+  const isSelf = userId === actor.userId;
+  const user = await lockedTarget(db, actor, userId, isSelf);
   const before = await findRoles(db, userId);
+  // Its own roles change with USER_SELF_ROLES only (decision of 05/12/2026), and never its
+  // rights: the permissions of the roles stay the same, so nothing is gained nor lost. For a
+  // director, whose role holds every permission, it adds or removes other roles and keeps its
+  // own. The roles are read under the lock.
+  if (isSelf && !actor.permissions.has('USER_SELF_ROLES'))
+    throw new AppError('USER_SELF_CHANGE', 403, 'Nobody changes its own account rights');
+  if (isSelf && !sameRights(before, wanted))
+    throw new AppError('OWN_RIGHTS_KEPT', 409, 'A change of its own roles keeps its rights');
   if (before.includes('DIRECTOR') && !wanted.includes('DIRECTOR') && user.status === 'ACTIVE')
     await assertDirectorLeft(db, userId);
   await replaceRoles(db, userId, wanted, actor.userId);
@@ -208,7 +230,7 @@ export async function changeRolesIn(
     actorId: actor.userId,
     actorKind: 'SCHOOL_USER',
     dataClass: 'D2_PERSONAL',
-    description: 'Roles of an account changed',
+    description: isSelf ? 'Own roles changed by a director' : 'Roles of an account changed',
     beforeState: { roles: before },
     afterState: { roles: wanted },
     correlationId,

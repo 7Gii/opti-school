@@ -24,6 +24,9 @@ export const PERMISSIONS = define({
   CLASS_READ: { module: 'DASHBOARD', dataClass: 'D1_OPERATIONAL', scopes: ['SCHOOL'] },
   USER_READ: { module: 'DASHBOARD', dataClass: 'D2_PERSONAL', scopes: ['SCHOOL'] },
   USER_MANAGE: { module: 'DASHBOARD', dataClass: 'D2_PERSONAL', scopes: ['SCHOOL'] },
+  // Changing its own roles without changing its rights (decision of 05/12/2026): the director by
+  // default, never lent by a mandate.
+  USER_SELF_ROLES: { module: 'DASHBOARD', dataClass: 'D2_PERSONAL', scopes: ['SELF'] },
   MANDATE_READ: { module: 'DASHBOARD', dataClass: 'D1_OPERATIONAL', scopes: ['SCHOOL'] },
   MANDATE_MANAGE: { module: 'DASHBOARD', dataClass: 'D1_OPERATIONAL', scopes: ['SCHOOL'] },
   // Gallery of the school (US-06): its photos may show children.

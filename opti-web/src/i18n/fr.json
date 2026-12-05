@@ -246,7 +246,8 @@
     "SCHOOL_YEAR_NOT_OPEN": "Choisissez l'année scolaire ouverte dans la barre du haut.",
     "FILE_ENTITY_RESERVED": "Ce fichier se gère depuis son propre écran.",
     "SCHOOL_YEAR_CLOSE_BLOCKED": "L'année a encore des opérations en suspens (reçus, dépenses ou périodes de notes) : voyez « Préparer la clôture ».",
-    "USER_SELF_CHANGE": "Personne ne change ses propres rôles ni son propre accès.",
+    "USER_SELF_CHANGE": "Seul un directeur change ses propres rôles, et personne ne change son propre accès.",
+    "OWN_RIGHTS_KEPT": "Changer vos propres rôles ne change pas vos droits : vous gardez votre rôle Directeur, seul un autre directeur peut vous le retirer.",
     "LAST_DIRECTOR": "L'école doit garder au moins un directeur actif.",
     "USER_NOT_INVITED": "Ce compte n'attend plus d'invitation.",
     "STAFF_SHEET_REQUIRED": "Ce compte n'a pas encore de fiche du personnel : renseignez le genre, le poste, le téléphone et, pour un enseignant, la section.",
@@ -2836,7 +2837,7 @@
   "accounts": {
     "intro": "Les comptes qui se connectent à votre école, leurs rôles et leur accès.",
     "title": "Comptes",
-    "help": "Un compte invité reçoit un lien par e-mail pour créer son mot de passe. Vos propres rôles et votre accès ne se changent pas d'ici.",
+    "help": "Un compte invité reçoit un lien par e-mail pour créer son mot de passe. Un directeur peut changer ses propres rôles en gardant le rôle Directeur ; votre accès ne se change pas d'ici.",
     "none": "Aucun compte",
     "never": "Jamais",
     "you": "(vous)",
@@ -2859,7 +2860,8 @@
       "roles": "Changer les rôles de {{name}}",
       "resend": "Renvoyer l'invitation à {{name}}",
       "disable": "Désactiver le compte de {{name}}",
-      "enable": "Réactiver le compte de {{name}}"
+      "enable": "Réactiver le compte de {{name}}",
+      "ownRoles": "Changer mes rôles"
     },
     "invite": {
       "open": "Inviter un compte",
@@ -2886,6 +2888,7 @@
       "jobTitle": "Poste occupé",
       "section": "Section de l'enseignant",
       "required": "Ce champ est obligatoire."
-    }
+    },
+    "rolesSelfHelp": "Vous gardez votre rôle Directeur : seul un autre directeur peut vous le retirer. Les rôles ajoutés s'appliquent tout de suite."
   }
 }

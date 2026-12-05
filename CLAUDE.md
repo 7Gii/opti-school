@@ -60,7 +60,7 @@ Tout travail doit être conforme au USR. Rien ne doit être fait « à la va-vit
 Les élèves sont des mineurs. Nom, photo, téléphone du tuteur, notes, absences, situation de paiement et salaire ne sortent jamais dans un log, un message d'erreur, une clé de cache partagée, un export non autorisé ni le stockage du navigateur. L'assistant IA ne reçoit que des agrégats. Un SMS ou un WhatsApp au tuteur ne porte que ce que son modèle déclare. Détail : `.ai/rules.md` §14.
 
 ### Refus par défaut et autorisation unique
-Toute route est autorisée côté serveur par `authorize` (identité, rôle, mandat, action, périmètre de classe ou de section, module actif, état). Masquer un bouton ne suffit jamais. Jamais de test sur le nom d'un rôle dans un service : toujours une permission du registre. Un compte ne modifie jamais ses propres rôles ni ses mandats. Détail : `.ai/rules.md` §12.
+Toute route est autorisée côté serveur par `authorize` (identité, rôle, mandat, action, périmètre de classe ou de section, module actif, état). Masquer un bouton ne suffit jamais. Jamais de test sur le nom d'un rôle dans un service : toujours une permission du registre. Un compte ne modifie jamais ses mandats ni son propre accès ; ses propres rôles, seulement avec `USER_SELF_ROLES` (directeur) et sans changer ses droits (décision du 05/12/2026). Détail : `.ai/rules.md` §12.
 
 ### Multi-tenant
 Chaque école a son propre schéma PostgreSQL (`tenant_<code>`). Le schéma `public` ne contient que la plateforme (écoles, comptes Atlas, annuaire de connexion, catalogue des modules et des thèmes, crédit de messages). Ne jamais mélanger `public` et un schéma d'école dans une requête métier ; un seul helper (`withTenant`) pose le `search_path`. Voir `.ai/architecture.md` §2.

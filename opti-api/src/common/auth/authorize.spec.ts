@@ -47,6 +47,17 @@ describe('authorize', () => {
     expect(effectivePermissions(['ACCOUNTANT'], []).has('STAFF_READ')).toBe(false);
   });
 
+  it('keeps the change of its own roles with the director, never lent by a mandate', () => {
+    expect(ROLE_PERMISSIONS.DIRECTOR).toContain('USER_SELF_ROLES');
+    for (const role of ['ACCOUNTANT', 'TEACHER', 'NON_TEACHING_STAFF', 'DRIVER'] as const)
+      expect(ROLE_PERMISSIONS[role]).not.toContain('USER_SELF_ROLES');
+    for (const moduleCode of ['STAFF', 'EXPENSES', 'ACADEMICS', 'PAYROLL', 'DASHBOARD'])
+      for (const level of ['READ', 'MANAGE'] as const)
+        expect(effectivePermissions([], [{ moduleCode, level }]).has('USER_SELF_ROLES')).toBe(
+          false,
+        );
+  });
+
   it('keeps the reversal of a payment and the mandates with the director', () => {
     expect(ROLE_PERMISSIONS.ACCOUNTANT).not.toContain('PAYMENT_REVERSE');
     expect(ROLE_PERMISSIONS.ACCOUNTANT).not.toContain('MANDATE_MANAGE');

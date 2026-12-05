@@ -133,11 +133,28 @@ describe('TP-57 accounts of the school: roles, invitation, disabling', () => {
     const back = await h.call('PUT', `/users/${teacherId}/roles`, DIRECTOR, { roles: ['TEACHER'] });
     expect(back.body.roles).toEqual(['TEACHER']);
 
-    const own = await h.call('PUT', `/users/${h.userIds[DIRECTOR] ?? ''}/roles`, DIRECTOR, {
+    // A director adds roles to itself and keeps DIRECTOR (decision of 05/12/2026).
+    const directorId = h.userIds[DIRECTOR] ?? '';
+    // Its first role beside DIRECTOR opens its staff sheet, as for any account.
+    const own = await h.call('PUT', `/users/${directorId}/roles`, DIRECTOR, {
       roles: ['DIRECTOR', 'ACCOUNTANT'],
+      sheet: { gender: 'FEMALE', jobTitle: 'Directrice', phone: '+224620000077' },
     });
-    expect(own.status).toBe(403);
-    expect(own.body.code).toBe('USER_SELF_CHANGE');
+    expect(own.status).toBe(200);
+    expect(own.body.roles).toEqual(['ACCOUNTANT', 'DIRECTOR']);
+    const dropped = await h.call('PUT', `/users/${directorId}/roles`, DIRECTOR, {
+      roles: ['ACCOUNTANT'],
+    });
+    expect([dropped.status, dropped.body.code]).toEqual([409, 'OWN_RIGHTS_KEPT']);
+    expect(
+      (await h.call('PUT', `/users/${directorId}/roles`, DIRECTOR, { roles: ['DIRECTOR'] })).body
+        .roles,
+    ).toEqual(['DIRECTOR']);
+    // Anyone else never changes its own roles.
+    const teacherOwn = await h.call('PUT', `/users/${teacherId}/roles`, TEACHER, {
+      roles: ['TEACHER', 'DIRECTOR'],
+    });
+    expect(teacherOwn.status).toBe(403);
     expect((await h.call('PUT', `/users/${teacherId}/roles`, DIRECTOR, { roles: [] })).status).toBe(
       400,
     );
@@ -158,7 +175,7 @@ describe('TP-57 accounts of the school: roles, invitation, disabling', () => {
            FROM audit_logs WHERE entity = 'users' AND action = 'PERMISSION_CHANGE'`,
       ),
     );
-    expect(audit.rowCount).toBe(3);
+    expect(audit.rowCount).toBe(5);
     for (const row of audit.rows) expect(row.text).not.toMatch(/teacher@|ACC\b|Barry/i);
   });
 

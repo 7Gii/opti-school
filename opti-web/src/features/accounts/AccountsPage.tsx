@@ -14,7 +14,7 @@ import { StatusBadge, type StatusTone } from '../../components/StatusBadge';
 import { TextField } from '../../components/TextField';
 import { AddIcon, DeactivateIcon, EditIcon, RestoreIcon, SendIcon } from '../../icons';
 import { dangerButton } from '../academics/shared';
-import { hasPermission, useSession } from '../auth/session';
+import { hasPermission, refreshMe, useSession } from '../auth/session';
 import { useSections } from '../structure/structure-api';
 import {
   type Account,
@@ -41,15 +41,20 @@ const TONES: Record<AccountStatus, StatusTone> = {
 
 const fullName = (account: Account): string => `${account.firstName} ${account.lastName}`;
 
-/** The roles as boxes to tick: an account holds one at least, several when it wears two hats. */
+/**
+ * The roles as boxes to tick: an account holds one at least, several when it wears two hats. A
+ * locked role stays ticked: a director keeps its own director role.
+ */
 function RolesField({
   value,
   onChange,
   error,
+  locked = [],
 }: {
   value: Role[];
   onChange: (roles: Role[]) => void;
   error: boolean;
+  locked?: readonly Role[];
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -61,6 +66,7 @@ function RolesField({
           <input
             type="checkbox"
             checked={value.includes(role)}
+            disabled={locked.includes(role)}
             onChange={() =>
               onChange(
                 value.includes(role) ? value.filter((item) => item !== role) : [...value, role],
@@ -276,7 +282,16 @@ function InviteForm({ onDone }: { onDone: (notice: string) => void }) {
 }
 
 /** Roles of one account; they apply at its next action, without a new sign-in. */
-function RolesForm({ account, onDone }: { account: Account; onDone: () => void }) {
+function RolesForm({
+  account,
+  isSelf,
+  onDone,
+}: {
+  account: Account;
+  /** A director changing its own roles (decision of 05/12/2026): it keeps DIRECTOR. */
+  isSelf: boolean;
+  onDone: () => void;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [roles, setRoles] = useState<Role[]>(account.roles);
@@ -297,6 +312,8 @@ function RolesForm({ account, onDone }: { account: Account; onDone: () => void }
       ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY });
+      // Its own roles changed: the session reads them again.
+      if (isSelf) await refreshMe();
       onDone();
     },
   });
@@ -310,8 +327,15 @@ function RolesForm({ account, onDone }: { account: Account; onDone: () => void }
         if (roles.length > 0 && isSheetReady) save.mutate();
       }}
     >
-      <p className="text-sm text-fg-muted">{t('accounts.rolesHelp')}</p>
-      <RolesField value={roles} onChange={setRoles} error={isChecked && roles.length === 0} />
+      <p className="text-sm text-fg-muted">
+        {isSelf ? t('accounts.rolesSelfHelp') : t('accounts.rolesHelp')}
+      </p>
+      <RolesField
+        value={roles}
+        onChange={setRoles}
+        error={isChecked && roles.length === 0}
+        locked={isSelf ? ['DIRECTOR'] : []}
+      />
       {needsSheet ? (
         <SheetFields
           draft={sheet}
@@ -363,8 +387,8 @@ function DisableForm({ account, onDone }: { account: Account; onDone: () => void
 
 /**
  * Accounts of the school, an entry of the settings block of the menu: who may sign in, with
- * which roles. Reserved to whoever manages the accounts (the direction); nobody changes its own
- * roles nor its own status.
+ * which roles. Reserved to whoever manages the accounts (the direction). Nobody changes its own
+ * status; a director alone changes its own roles, and keeps DIRECTOR (decision of 05/12/2026).
  */
 export function AccountsPage() {
   const { t, i18n } = useTranslation();
@@ -472,8 +496,18 @@ export function AccountsPage() {
                       </td>
                       <td className={`${td} text-fg-muted`}>{when(account.lastLoginAt)}</td>
                       <td className={td}>
-                        {/* Nobody changes its own roles nor its own status: no action on oneself. */}
-                        {isSelf ? null : (
+                        {/* On oneself, a director changes its roles only, never its status. */}
+                        {isSelf ? (
+                          hasPermission(me, 'USER_SELF_ROLES') ? (
+                            <RowActions>
+                              <RowAction
+                                icon={EditIcon}
+                                label={t('accounts.actions.ownRoles')}
+                                onClick={() => setEditing(account)}
+                              />
+                            </RowActions>
+                          ) : null
+                        ) : (
                           <RowActions>
                             <RowAction
                               icon={EditIcon}
@@ -526,10 +560,18 @@ export function AccountsPage() {
       ) : null}
       {editing ? (
         <Modal
-          title={t('accounts.actions.roles', { name: fullName(editing) })}
+          title={
+            editing.userId === me?.user.userId
+              ? t('accounts.actions.ownRoles')
+              : t('accounts.actions.roles', { name: fullName(editing) })
+          }
           onClose={() => setEditing(null)}
         >
-          <RolesForm account={editing} onDone={() => setEditing(null)} />
+          <RolesForm
+            account={editing}
+            isSelf={editing.userId === me?.user.userId}
+            onDone={() => setEditing(null)}
+          />
         </Modal>
       ) : null}
       {disabling ? (

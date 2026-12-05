@@ -237,6 +237,12 @@ un test codé en dur. Nouvelle émulation : un drapeau, son test (faux en produc
 - Rôles de base (USR §2) : `DIRECTOR`, `ACCOUNTANT`, `TEACHER`, `NON_TEACHING_STAFF`, `DRIVER`
   côté école ; `PLATFORM_OPERATOR` côté Atlas. Leur matrice de permissions, fixée dans le code,
   amorce chaque école.
+- Ses propres droits : personne ne change son propre accès (désactivation) ni ses mandats. Ses
+  propres rôles se changent seulement avec `USER_SELF_ROLES` (le directeur par défaut, jamais
+  prêtée par un mandat) et sans changer ses droits : les permissions des rôles avant et après
+  sont les mêmes (`OWN_RIGHTS_KEPT` sinon). Un directeur s'ajoute ou se retire donc d'autres
+  rôles (Enseignant, Comptable...) et garde le sien ; seul un autre directeur peut le lui
+  retirer (décision du 05/12/2026). Sans la permission : `USER_SELF_CHANGE`.
 - Mandats (USR, « mandat RH », etc.) : une délégation datée de permissions supplémentaires d'un
   module, donnée par le directeur à un compte, révocable et auditée. Jamais sur son propre
   compte.

@@ -99,7 +99,7 @@ la page `/ecole/<code>`, seule cette école est essayée), `GET /auth/schools/:c
 nom d'une école ouverte pour sa page de connexion, sinon `NOT_FOUND`),
 `POST /auth/choose-school`, `POST /auth/mfa/verify`, `POST /auth/refresh`, `POST /auth/logout`,
 `POST /auth/forgot-password`, `POST /auth/set-password`, `GET /me`, `PATCH /me` (thème et mode),
-`GET /users`, `POST /users` (invitation), `PUT /users/:id/roles`, `POST /users/:id/disable`, `/enable` et `/invitation` (jamais sur son propre compte ; un directeur actif reste toujours), `GET /mandates`, `POST /mandates`,
+`GET /users`, `POST /users` (invitation), `PUT /users/:id/roles`, `POST /users/:id/disable`, `/enable` et `/invitation` (jamais sur son propre compte ; un directeur actif reste toujours ; `PUT /users/:id/roles` sur soi-même avec `USER_SELF_ROLES` seulement, sans changer ses droits : décision du 05/12/2026), `GET /mandates`, `POST /mandates`,
 `POST /mandates/:id/revoke` ; sous l'émulation `testAccounts` : `GET /auth/test-accounts`,
 `POST /auth/test-login` (école `demo`). Cookie `opti_refresh`, chemin `/api/v1/auth`.
 

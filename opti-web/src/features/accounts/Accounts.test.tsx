@@ -52,6 +52,8 @@ describe('Accounts of the school', () => {
         call.method === 'POST'
           ? jsonReply(201, { userId: 'u-5', status: 'INVITED' })
           : jsonReply(200, { items: ACCOUNTS }),
+      '/users/u-1/roles': () => jsonReply(200, { ...ACCOUNTS[0], roles: ['DIRECTOR', 'TEACHER'] }),
+      '/me': () => jsonReply(200, DIRECTOR),
       '/users/u-2/roles': () => jsonReply(200, ACCOUNTS[1]),
       '/users/u-6/roles': () => jsonReply(200, ACCOUNTS[4]),
       '/sections': () =>
@@ -71,13 +73,15 @@ describe('Accounts of the school', () => {
   const row = async (name: string): Promise<HTMLElement> =>
     (await screen.findByRole('rowheader', { name: new RegExp(name) })).closest('tr') as HTMLElement;
 
-  it('lists the accounts with roles and a labelled status, and no action on oneself', async () => {
+  it('lists the accounts with roles and a labelled status, and only its roles on oneself', async () => {
     render(<App />);
     const own = await row('Awa Demo');
     expect(own).toHaveTextContent('(vous)');
     expect(own).toHaveTextContent('Directeur');
     expect(own).toHaveTextContent('Actif');
-    expect(within(own).queryByRole('button')).not.toBeInTheDocument();
+    // A director changes its own roles, never its own access (05/12/2026).
+    expect(within(own).getAllByRole('button')).toHaveLength(1);
+    expect(within(own).getByRole('button', { name: 'Changer mes rôles' })).toBeInTheDocument();
     expect(await row('Cire Demo')).toHaveTextContent('Invité');
     expect(await row('Dalanda Demo')).toHaveTextContent('Désactivé');
     expect(await row('Binta Demo')).toHaveTextContent('Jamais');
@@ -167,6 +171,33 @@ describe('Accounts of the school', () => {
         sheet: { gender: 'FEMALE', jobTitle: 'Surveillante', phone: '+224620000011' },
       }),
     );
+  });
+
+  it('lets a director add roles to itself and keep its director role (05/12/2026)', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Changer mes rôles' }));
+    const roles = screen.getByRole('dialog', { name: 'Changer mes rôles' });
+    const director = within(roles).getByRole('checkbox', { name: 'Directeur' });
+    expect(director).toBeChecked();
+    expect(director).toBeDisabled();
+    fireEvent.click(within(roles).getByRole('checkbox', { name: 'Enseignant' }));
+    fireEvent.click(within(roles).getByRole('button', { name: 'Enregistrer les rôles' }));
+    await waitFor(() =>
+      expect(sent('/users/u-1/roles')).toMatchObject({
+        method: 'PUT',
+        body: { roles: ['DIRECTOR', 'TEACHER'] },
+      }),
+    );
+  });
+
+  it('gives no action on oneself without the right to change its own roles', async () => {
+    signedInAs({
+      ...DIRECTOR,
+      permissions: DIRECTOR.permissions.filter((permission) => permission !== 'USER_SELF_ROLES'),
+    });
+    render(<App />);
+    const own = await row('Awa Demo');
+    expect(within(own).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('changes the roles, sends an invitation again, disables after a confirmation and gives back', async () => {
