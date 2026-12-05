@@ -74,6 +74,7 @@ dokku config:set --no-restart "$API" API_PUBLIC_URL="$SCHEME://$API_DOMAIN" >/de
 if [ "$APP_STAGE" = production ]; then
   [ -n "$(current BREVO_API_KEY)" ] || echo "Production needs Brevo (e-mails, SMS, WhatsApp): dokku config:set --no-restart $API BREVO_API_KEY=<key> BREVO_FROM=\"opti-school <no-reply@<domain>>\" BREVO_SMS_SENDER=<name> BREVO_WHATSAPP_SENDER=<number>"
   [ -n "$(current CLAMAV_HOST)" ] || echo "Production needs the antivirus: deploy the opti-clamav app, then dokku config:set --no-restart $API CLAMAV_HOST=opti-clamav.web CLAMAV_PORT=3310 (README section 6)."
+  [ -n "$(current TURNSTILE_SECRET_KEY)" ] || echo "Production needs Cloudflare Turnstile on /register: dokku config:set --no-restart $API TURNSTILE_SITE_KEY=<site key> TURNSTILE_SECRET_KEY=<secret key>"
 fi
 
 # --- File storage: the SST bucket (prefix opti-school/) or a host folder on staging ----

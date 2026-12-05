@@ -160,5 +160,5 @@ Réalisation : `GET /years/:yearId/class-copy` (aperçu) et `POST /years/:yearId
 | Compte Brevo : expéditeur SMS, numéro WhatsApp validé, tarifs par pays (coût unitaire du crédit) | 0.7 | Gii |
 | Second facteur des comptes d'école (hypothèse : directeur et comptable) | 0.4 | Gii |
 | Tarifs des SMS et des WhatsApp par pays, expéditeurs Brevo (SMS, WhatsApp) et modèles WhatsApp à faire approuver | 0.7 | Gii |
-| Captcha de `/register` : fournisseur à choisir (hCaptcha, Turnstile...) ; en attendant, limiteur seulement, sur une page toujours ouverte depuis le 04/12/2026 | 0.6 | Gii |
+| Captcha de `/register` : tranché le 05/12/2026, Cloudflare Turnstile (fait ; clés à poser en production) | 0.6 | Gii |
 | Pays ouverts à l'inscription libre : tranché le 04/12/2026, tous les pays du catalogue, `OPEN_COUNTRIES` retirée | 0.6 | Gii |

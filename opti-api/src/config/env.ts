@@ -47,6 +47,11 @@ const envSchema = z
     CLAMAV_HOST: optionalString,
     CLAMAV_PORT: z.coerce.number().int().positive().default(3310),
 
+    // Cloudflare Turnstile on the public page /register (decision of 05/12/2026): the site key
+    // is public and handed to the web app by /api/v1/app-info, the secret key stays here.
+    TURNSTILE_SITE_KEY: optionalString,
+    TURNSTILE_SECRET_KEY: optionalString,
+
     // No switch for the public page /register (US-55): it is the only way a school is opened,
     // so it is always open (decision of 04/12/2026). The calling code of a phone number and the
     // countries open to registration come from the country catalogue (common/countries.ts),
@@ -72,6 +77,8 @@ const envSchema = z
     if (!env.MANAGED_GCS_BUCKET) missing('MANAGED_GCS_BUCKET', 'private bucket of the files');
     if (!env.BREVO_API_KEY) missing('BREVO_API_KEY', 'e-mails, SMS and WhatsApp');
     if (!env.CLAMAV_HOST) missing('CLAMAV_HOST', 'antivirus of the uploaded files');
+    if (!env.TURNSTILE_SITE_KEY) missing('TURNSTILE_SITE_KEY', 'anti-robot check of /register');
+    if (!env.TURNSTILE_SECRET_KEY) missing('TURNSTILE_SECRET_KEY', 'anti-robot check of /register');
   });
 
 export type Env = z.infer<typeof envSchema>;

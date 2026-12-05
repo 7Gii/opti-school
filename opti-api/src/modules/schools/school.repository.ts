@@ -1,3 +1,4 @@
+import { normalizeSchoolCode } from '../../db/schema-names.js';
 import { type Db } from '../../db/tenant.js';
 
 export interface SchoolRow {
@@ -7,10 +8,11 @@ export interface SchoolRow {
   status: string;
 }
 
+/** The school of a code, whatever the case it was typed in: codes are stored in lower case. */
 export async function findSchoolByCode(db: Db, code: string): Promise<SchoolRow | undefined> {
   const result = await db.query<SchoolRow>(
     'SELECT school_id, code, name, status FROM schools WHERE code = $1',
-    [code],
+    [normalizeSchoolCode(code)],
   );
   return result.rows[0];
 }

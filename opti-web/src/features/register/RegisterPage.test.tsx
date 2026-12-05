@@ -33,7 +33,7 @@ describe('RegisterPage', () => {
       '/auth/register': () =>
         jsonReply(201, {
           schoolId: 's-1',
-          code: 'NORD_1',
+          code: 'nord_1',
           name: 'École du Nord',
           welcomeMailSent: false,
         }),
@@ -43,13 +43,14 @@ describe('RegisterPage', () => {
 
     fill("Nom de l'école", 'École du Nord');
     // The code is proposed from the name, until the person types one.
-    expect(screen.getByLabelText("Code de l'école")).toHaveValue('ECOLEDUNORD');
-    fill("Code de l'école", 'nord-1 ');
-    expect(screen.getByLabelText("Code de l'école")).toHaveValue('NORD1');
+    expect(screen.getByLabelText("Code de l'école")).toHaveValue('ecoledunord');
+    // Codes are lower case (05/12/2026): capitals and other signs are turned as they are typed.
+    fill("Code de l'école", 'Nord-1 ');
+    expect(screen.getByLabelText("Code de l'école")).toHaveValue('nord1');
     fill("Code de l'école", 'nord_1');
     // A typed code is kept: the name no longer changes it.
     fill("Nom de l'école", 'École du Nord');
-    expect(screen.getByLabelText("Code de l'école")).toHaveValue('NORD_1');
+    expect(screen.getByLabelText("Code de l'école")).toHaveValue('nord_1');
     expect(await screen.findByText('Code disponible')).toBeInTheDocument();
     // The currency is not asked: it comes with the country, and the form says which one.
     expect(await screen.findByText('GNF')).toBeInTheDocument();
@@ -60,8 +61,15 @@ describe('RegisterPage', () => {
     fill('Nom', 'Diallo');
     fill('Votre adresse e-mail', 'mariama@example.org');
     fill('Mot de passe', 'a-long-enough-password');
+    // The button stays active: a click says what is missing instead of a silent grey.
     const submit = screen.getByRole('button', { name: 'Créer mon école' });
-    expect(submit).toBeDisabled();
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+    expect(screen.getByLabelText('Confirmez le mot de passe')).toHaveAccessibleDescription(
+      'Les deux mots de passe sont différents.',
+    );
+    expect(screen.getByText('Corrigez les champs signalés pour créer votre école.')).toBeVisible();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
     fill('Confirmez le mot de passe', 'a-long-enough-password');
     fireEvent.click(submit);
 
@@ -69,7 +77,7 @@ describe('RegisterPage', () => {
     expect(screen.getByText(/n'a pas pu partir/)).toBeInTheDocument();
     expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
       schoolName: 'École du Nord',
-      code: 'NORD_1',
+      code: 'nord_1',
       countryCode: 'SN',
       firstName: 'Mariama',
       lastName: 'Diallo',
@@ -88,7 +96,67 @@ describe('RegisterPage', () => {
     await router.navigate('/register');
     render(<App />);
     fill("Code de l'école", 'TAKEN');
+    expect(screen.getByLabelText("Code de l'école")).toHaveValue('taken');
     expect(await screen.findByText('Code déjà pris')).toBeInTheDocument();
+  });
+
+  it('says which fields are missing when the empty form is sent', async () => {
+    mockApi({ '/app-info': () => jsonReply(200, OPEN) });
+    await router.navigate('/register');
+    render(<App />);
+    await screen.findByRole('radio', { name: 'Sénégal' });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer mon école' }));
+    expect(screen.getByLabelText("Nom de l'école")).toHaveAccessibleDescription(
+      'Au moins 2 caractères.',
+    );
+    expect(screen.getByLabelText('Votre adresse e-mail')).toBeInvalid();
+    expect(screen.getByLabelText('Mot de passe')).toHaveAccessibleDescription(
+      /Au moins 10 caractères\./,
+    );
+  });
+
+  it('sends the token of the anti-robot check, and asks for a new one after a refusal', async () => {
+    const tokens = ['token-1', 'token-2'];
+    const render_ = vi.fn((_box: HTMLElement, options: { callback: (token: string) => void }) => {
+      options.callback(tokens.shift() ?? 'token-x');
+      return `widget-${String(tokens.length)}`;
+    });
+    vi.stubGlobal('turnstile', { render: render_, remove: vi.fn() });
+    let answers = 0;
+    const calls = mockApi({
+      '/app-info': () =>
+        jsonReply(200, {
+          selfRegistration: { ...OPEN.selfRegistration, captchaSiteKey: 'fictitious-site-key' },
+        }),
+      '/auth/register/code-available': () => jsonReply(200, { available: true }),
+      '/auth/register': () =>
+        (answers += 1) === 1
+          ? jsonReply(400, { code: 'CAPTCHA_FAILED' })
+          : jsonReply(201, { schoolId: 's-2', code: 'sud', name: 'Sud', welcomeMailSent: true }),
+    });
+    await router.navigate('/register');
+    render(<App />);
+    fill("Nom de l'école", 'Sud');
+    fill("Code de l'école", 'sud');
+    fill('Prénom', 'Awa');
+    fill('Nom', 'Bah');
+    fill('Votre adresse e-mail', 'awa@example.org');
+    fill('Mot de passe', 'a-long-enough-password');
+    fill('Confirmez le mot de passe', 'a-long-enough-password');
+    await screen.findByText('Code disponible');
+    expect(render_).toHaveBeenCalledWith(
+      expect.any(HTMLElement),
+      expect.objectContaining({ sitekey: 'fictitious-site-key', action: 'register' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Créer mon école' }));
+    expect(await screen.findByText(/La vérification anti-robot a échoué/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Créer mon école' }));
+    expect(await screen.findByRole('heading', { name: 'Sud' })).toBeInTheDocument();
+    const sent = calls.filter((call) => call.path === '/auth/register');
+    expect(sent.map((call) => (call.body as { captchaToken?: string }).captchaToken)).toEqual([
+      'token-1',
+      'token-2',
+    ]);
   });
 });
 

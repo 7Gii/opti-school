@@ -3,8 +3,9 @@ import { Router } from 'express';
 import { AppError } from '../../common/errors/app-error.js';
 import { env } from '../../config/env.js';
 import { emulationFor } from '../../config/emulation.js';
-import { isValidSchoolCode, tenantSchemaFor } from '../../db/schema-names.js';
+import { isValidSchoolCode, normalizeSchoolCode, tenantSchemaFor } from '../../db/schema-names.js';
 import { withPublic, withTenant } from '../../db/tenant.js';
+import { captchaSiteKey } from '../../common/captcha/turnstile.js';
 import { knownCountries } from '../../common/countries.js';
 import { findSchoolByCode } from '../schools/school.repository.js';
 
@@ -22,7 +23,7 @@ healthRouter.get('/health', async (_req, res) => {
 
 /** Reachability of one school schema (operations); the school comes from X-School-Code. */
 healthRouter.get('/health/tenant', async (req, res) => {
-  const code = req.get('x-school-code')?.trim().toUpperCase() ?? '';
+  const code = normalizeSchoolCode(req.get('x-school-code') ?? '');
   if (!isValidSchoolCode(code)) throw new AppError('SCHOOL_CODE_REQUIRED', 400);
   const school = await withPublic((db) => findSchoolByCode(db, code));
   if (!school) throw new AppError('NOT_FOUND', 404);
@@ -48,6 +49,8 @@ healthRouter.get('/api/v1/app-info', (_req, res) => {
     selfRegistration: {
       // The form shows the currency a school inherits from its country before it is opened.
       countries: knownCountries().map(({ code, currencyCode }) => ({ code, currencyCode })),
+      // Cloudflare Turnstile site key (public); null when the check is off (emulation).
+      captchaSiteKey: captchaSiteKey(),
     },
   });
 });

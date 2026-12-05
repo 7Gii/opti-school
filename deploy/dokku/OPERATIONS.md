@@ -35,7 +35,8 @@ Premier opérateur Atlas : `dokku run opti-api node dist/db/admin-cli.js create-
 À faire dans l'ordre, une fois l'étape 0.2 levée (dépôt, VM GCP, domaine, compte Brevo) :
 
 1. `APP_STAGE=production` : l'API refuse de démarrer sans `JWT_SECRET` (32 caractères au moins),
-   `STORAGE_DRIVER=gcs`, `MANAGED_GCS_BUCKET`, `BREVO_API_KEY`, `CLAMAV_HOST`.
+   `STORAGE_DRIVER=gcs`, `MANAGED_GCS_BUCKET`, `BREVO_API_KEY`, `CLAMAV_HOST`,
+   `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`.
 2. `GET /api/v1/app-info` : toutes les émulations à `false`.
 3. Brevo réel : un e-mail d'invitation reçu, un SMS envoyé à un numéro de test et son statut de
    remise revenu par le webhook ; tarifs des messages saisis dans Atlas.
@@ -46,6 +47,6 @@ Premier opérateur Atlas : `dokku run opti-api node dist/db/admin-cli.js create-
    `public.schools` et `audit_logs` d'une école comparés, puis `dokku postgres:destroy
    opti-db-restore`. Le résultat est noté dans `.ai/memory.md`.
 7. HTTPS par Let's Encrypt sur l'API et le web, renouvellement automatique actif.
-8. Captcha de `/register` branché : la page est toujours ouverte (04/12/2026) et, sans lui, seul
-   le limiteur la protège.
+8. Cloudflare Turnstile de `/register` configuré (README §4) : le widget s'affiche et une
+   inscription passe ; sans jeton, l'API répond `CAPTCHA_REQUIRED`.
 9. Revue de sécurité du code relue et ses corrections livrées.

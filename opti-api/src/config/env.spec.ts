@@ -9,6 +9,8 @@ const production = {
   MANAGED_GCS_BUCKET: 'sst-files',
   BREVO_API_KEY: 'fictitious-key',
   CLAMAV_HOST: 'opti-clamav.web',
+  TURNSTILE_SITE_KEY: 'fictitious-site-key',
+  TURNSTILE_SECRET_KEY: 'fictitious-secret-key',
 };
 
 describe('parseEnv', () => {
@@ -24,7 +26,14 @@ describe('parseEnv', () => {
     expect(parseEnv(production).APP_STAGE).toBe('production');
   });
 
-  it.each(['JWT_SECRET', 'MANAGED_GCS_BUCKET', 'BREVO_API_KEY', 'CLAMAV_HOST'])(
+  it.each([
+    'JWT_SECRET',
+    'MANAGED_GCS_BUCKET',
+    'BREVO_API_KEY',
+    'CLAMAV_HOST',
+    'TURNSTILE_SITE_KEY',
+    'TURNSTILE_SECRET_KEY',
+  ])(
     'refuses production without %s',
     (key) => {
       expect(() => parseEnv({ ...production, [key]: '' })).toThrow(key);

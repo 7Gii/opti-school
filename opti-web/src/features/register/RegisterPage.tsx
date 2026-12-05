@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -8,6 +8,7 @@ import { ErrorNote } from '../../components/ErrorNote';
 import { PublicFrame } from '../../components/PublicFrame';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TextField } from '../../components/TextField';
+import { Turnstile } from '../../components/Turnstile';
 import { OkIcon } from '../../icons';
 import { getJson, requestJson } from '../../lib/api';
 import { useDebounced } from '../../lib/use-debounced';
@@ -15,7 +16,11 @@ import { useDebounced } from '../../lib/use-debounced';
 import { SCHOOL_CODE_PATTERN, suggestSchoolCode, toSchoolCode } from './school-code';
 
 interface AppInfo {
-  selfRegistration?: { countries: CountryChoice[] };
+  selfRegistration?: {
+    countries: CountryChoice[];
+    /** Cloudflare Turnstile site key; null when the check is off (emulation captchaOptional). */
+    captchaSiteKey?: string | null;
+  };
 }
 
 interface Registered {
@@ -26,6 +31,9 @@ interface Registered {
 }
 
 const PASSWORD_MIN_LENGTH = 10;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Action of the Turnstile widget, checked again by the API. */
+const CAPTCHA_ACTION = 'register';
 
 /** Public page where a school opens its own space (US-55). */
 export function RegisterPage() {
@@ -46,6 +54,17 @@ export function RegisterPage() {
   const [confirmation, setConfirmation] = useState('');
   // One key for the life of the form: a double click or a retry never opens two schools.
   const idempotencyKey = useRef(crypto.randomUUID());
+  // Field errors show once the person tried to send the form, never while typing.
+  const [isChecked, setIsChecked] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaGeneration, setCaptchaGeneration] = useState(0);
+  const [isCaptchaDown, setIsCaptchaDown] = useState(false);
+  const captchaSiteKey = info.data?.selfRegistration?.captchaSiteKey ?? null;
+  const takeToken = useCallback((token: string | null) => {
+    setCaptchaToken(token);
+    if (token) setIsCaptchaDown(false);
+  }, []);
+  const markCaptchaDown = useCallback(() => setIsCaptchaDown(true), []);
 
   const countries = info.data?.selfRegistration?.countries ?? [];
   const country = countryCode ?? countries[0]?.code ?? '';
@@ -75,24 +94,36 @@ export function RegisterPage() {
           lastName: lastName.trim(),
           email: email.trim(),
           password,
+          ...(captchaToken ? { captchaToken } : {}),
         },
       }),
+    // A Turnstile token serves once: any refusal asks for a fresh check.
+    onError: () => {
+      setCaptchaToken(null);
+      setCaptchaGeneration((generation) => generation + 1);
+    },
   });
 
   const mismatch = confirmation.length > 0 && confirmation !== password;
-  const ready =
-    schoolName.trim().length >= 2 &&
-    codeIsValid &&
-    available !== false &&
-    country !== '' &&
-    firstName.trim().length > 0 &&
-    lastName.trim().length > 0 &&
-    email.includes('@') &&
-    password.length >= PASSWORD_MIN_LENGTH &&
-    password === confirmation;
+  const errors = {
+    schoolName: schoolName.trim().length >= 2 ? null : t('register.errors.schoolName'),
+    code: codeIsValid ? null : t('register.errors.code'),
+    country: country ? null : t('register.errors.required'),
+    firstName: firstName.trim() ? null : t('register.errors.required'),
+    lastName: lastName.trim() ? null : t('register.errors.required'),
+    email: EMAIL.test(email.trim()) ? null : t('register.errors.email'),
+    password: password.length >= PASSWORD_MIN_LENGTH ? null : t('register.errors.password'),
+    confirmation: confirmation === password ? null : t('password.mismatch'),
+    captcha: captchaSiteKey && !captchaToken ? t('register.errors.captcha') : null,
+  };
+  // A taken code is said by its badge, next to the field.
+  const isValid = Object.values(errors).every((error) => error === null) && available !== false;
+  const shown = (field: keyof typeof errors): string | null => (isChecked ? errors[field] : null);
+  // The button stays active: a click says which field is missing instead of a silent grey.
   const submit = (event: FormEvent): void => {
     event.preventDefault();
-    if (ready) register.mutate();
+    setIsChecked(true);
+    if (isValid) register.mutate();
   };
 
   if (register.data)
@@ -130,6 +161,7 @@ export function RegisterPage() {
           label={t('register.schoolName')}
           value={schoolName}
           onChange={(event) => setSchoolName(event.target.value)}
+          error={shown('schoolName')}
           maxLength={200}
           autoComplete="organization"
           required
@@ -140,9 +172,10 @@ export function RegisterPage() {
             help={t('register.codeHelp')}
             value={code}
             onChange={(event) => setTypedCode(toSchoolCode(event.target.value))}
+            error={shown('code')}
             maxLength={20}
-            autoCapitalize="characters"
-            aria-invalid={available === false}
+            autoCapitalize="none"
+            spellCheck={false}
             required
           />
           <div aria-live="polite" className="min-h-5">
@@ -161,11 +194,17 @@ export function RegisterPage() {
           onChange={setCountryCode}
           required
         />
+        {shown('country') ? (
+          <p role="alert" className="-mt-3 text-xs font-medium text-danger">
+            {shown('country')}
+          </p>
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             label={t('register.firstName')}
             value={firstName}
             onChange={(event) => setFirstName(event.target.value)}
+            error={shown('firstName')}
             maxLength={100}
             autoComplete="given-name"
             required
@@ -174,6 +213,7 @@ export function RegisterPage() {
             label={t('register.lastName')}
             value={lastName}
             onChange={(event) => setLastName(event.target.value)}
+            error={shown('lastName')}
             maxLength={100}
             autoComplete="family-name"
             required
@@ -185,6 +225,7 @@ export function RegisterPage() {
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          error={shown('email')}
           maxLength={254}
           autoComplete="email"
           required
@@ -196,6 +237,7 @@ export function RegisterPage() {
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            error={shown('password')}
             autoComplete="new-password"
             minLength={PASSWORD_MIN_LENGTH}
             maxLength={128}
@@ -203,18 +245,42 @@ export function RegisterPage() {
           />
           <TextField
             label={t('password.confirmation')}
-            help={mismatch ? t('password.mismatch') : undefined}
             type="password"
             value={confirmation}
             onChange={(event) => setConfirmation(event.target.value)}
+            error={mismatch ? t('password.mismatch') : shown('confirmation')}
             autoComplete="new-password"
-            aria-invalid={mismatch}
             required
           />
         </div>
+        {captchaSiteKey ? (
+          <div className="flex flex-col gap-1.5">
+            <Turnstile
+              siteKey={captchaSiteKey}
+              action={CAPTCHA_ACTION}
+              generation={captchaGeneration}
+              onToken={takeToken}
+              onUnavailable={markCaptchaDown}
+            />
+            {isCaptchaDown ? (
+              <p role="alert" className="text-xs font-medium text-danger">
+                {t('register.captchaDown')}
+              </p>
+            ) : shown('captcha') ? (
+              <p role="alert" className="text-xs font-medium text-danger">
+                {shown('captcha')}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <ErrorNote error={register.error ?? info.error} />
+        {isChecked && !isValid ? (
+          <p role="alert" className="text-sm font-medium text-danger">
+            {t('register.errors.summary')}
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-4">
-          <button type="submit" className="btn" disabled={!ready || register.isPending}>
+          <button type="submit" className="btn" disabled={register.isPending}>
             {register.isPending ? t('register.pending') : t('register.submit')}
           </button>
           <Link to="/login" className="text-sm text-primary underline">

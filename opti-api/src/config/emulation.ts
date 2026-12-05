@@ -17,11 +17,20 @@ export interface Emulation {
   localStorageDriver: boolean;
   /** Files served unscanned (SKIPPED) when CLAMAV_HOST is absent. */
   antivirusOptional: boolean;
+  /** /register without the Cloudflare Turnstile check when its two keys are not both set. */
+  captchaOptional: boolean;
 }
 
 export function emulationFor(
   stage: AppStage,
-  config: Pick<Env, 'BREVO_API_KEY' | 'STORAGE_DRIVER' | 'CLAMAV_HOST'>,
+  config: Pick<
+    Env,
+    | 'BREVO_API_KEY'
+    | 'STORAGE_DRIVER'
+    | 'CLAMAV_HOST'
+    | 'TURNSTILE_SITE_KEY'
+    | 'TURNSTILE_SECRET_KEY'
+  >,
 ): Emulation {
   const allowed = stage !== 'production';
   return {
@@ -31,5 +40,6 @@ export function emulationFor(
     mfaOptional: allowed,
     localStorageDriver: allowed && config.STORAGE_DRIVER === 'local',
     antivirusOptional: allowed && !config.CLAMAV_HOST,
+    captchaOptional: allowed && !(config.TURNSTILE_SITE_KEY && config.TURNSTILE_SECRET_KEY),
   };
 }

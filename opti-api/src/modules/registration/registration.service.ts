@@ -1,5 +1,6 @@
 import { SYSTEM_ACTOR_ID } from '../../common/audit/audit.js';
 import { assertPasswordPolicy, hashPassword } from '../../common/auth/password.js';
+import { assertHuman, REGISTER_ACTION } from '../../common/captcha/turnstile.js';
 import { consumeAttempt } from '../../common/auth/rate-limiter.js';
 import { loadSchool } from '../../common/auth/school-context.js';
 import { sha256 } from '../../common/auth/sessions.js';
@@ -94,12 +95,18 @@ async function open(input: Registration, correlationId: string): Promise<Registr
 
 /**
  * Self-registration of a school (US-55), the only way a school is opened: Atlas opens none
- * (decision of 04/12/2026). Origin SELF_REGISTRATION. Limited per IP and per e-mail; a repeat with the same idempotency key
+ * (decision of 04/12/2026). Origin SELF_REGISTRATION. Limited per IP and per e-mail, and checked
+ * by Cloudflare Turnstile (decision of 05/12/2026); a repeat with the same idempotency key
  * (double click, retry after a timeout) returns the first answer instead of a second school.
  */
 export async function registerSchool(
   input: Registration,
-  context: { ip: string; correlationId: string; idempotencyKey: string | null },
+  context: {
+    ip: string;
+    correlationId: string;
+    idempotencyKey: string | null;
+    captchaToken?: string | undefined;
+  },
 ): Promise<RegistrationResult> {
   const slot = context.idempotencyKey
     ? `opti:idem:register:${sha256(context.idempotencyKey)}`
@@ -117,6 +124,8 @@ export async function registerSchool(
       `ip:${context.ip}`,
       `email:${sha256(input.email.toLowerCase())}`,
     ]);
+    // After the limiter: a robot cannot make the API call Cloudflare without end.
+    await assertHuman(context.captchaToken, context.ip, REGISTER_ACTION);
     assertPasswordPolicy(input.password);
     const result = await open(input, context.correlationId);
     if (slot) await redis().set(slot, JSON.stringify(result), 'EX', IDEMPOTENCY_TTL_SECONDS);

@@ -136,8 +136,8 @@ beforeAll(async () => {
   server = createApp().listen(0);
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   // NORTH has the staff module; SOUTH keeps the core modules only.
-  north = await open('NORTH', ['STAFF']);
-  south = await open('SOUTH', []);
+  north = await open('north', ['STAFF']);
+  south = await open('south', []);
   directorId = await join(north, { email: DIRECTOR, roles: ['DIRECTOR'] });
   accountantId = await join(north, {
     email: SHARED_EMAIL,
@@ -198,7 +198,7 @@ describe('school sign-in (TP-09)', () => {
     expect(director.cookie).toMatch(/^opti_refresh=/);
 
     const me = await call('GET', '/me', { token: director.body.accessToken as string });
-    expect(me.body).toMatchObject({ roles: ['DIRECTOR'], school: { code: 'NORTH' } });
+    expect(me.body).toMatchObject({ roles: ['DIRECTOR'], school: { code: 'north' } });
   });
 
   it('answers the same for an unknown identifier and a wrong password', async () => {
@@ -261,7 +261,7 @@ describe('sign-in by e-mail only (04/12/2026)', () => {
   });
 
   it('keeps the phone as a contact, under the calling code of the school, never in the directory', async () => {
-    const dakar = await open('DAKAR', [], 'SN');
+    const dakar = await open('dakar', [], 'SN');
     expect(dakar).toMatchObject({ countryCode: 'SN', callingCode: '221' });
     const userId = await join(dakar, {
       email: 'teacher@dakar.example.org',
@@ -288,13 +288,13 @@ describe('one account, two schools (TP-10)', () => {
     });
     expect(step.body.next).toBe('CHOOSE_SCHOOL');
     expect((step.body.schools as { code: string }[]).map((school) => school.code)).toEqual([
-      'NORTH',
-      'SOUTH',
+      'north',
+      'south',
     ]);
 
     const inSouth = await signIn(SHARED_EMAIL, south.schoolId);
     const me = await call('GET', '/me', { token: inSouth.body.accessToken as string });
-    expect(me.body).toMatchObject({ school: { code: 'SOUTH' }, roles: ['TEACHER'] });
+    expect(me.body).toMatchObject({ school: { code: 'south' }, roles: ['TEACHER'] });
 
     const director = await signIn('director@south.example.org');
     const users = await call('GET', '/users', { token: director.body.accessToken as string });

@@ -141,7 +141,7 @@ describe('Atlas console (TP-15)', () => {
   });
 
   it('switches a module off and on; a core module stays on; an unknown one is refused', async () => {
-    const schoolId = await registerSchool('ATLASMOD', 'head@atlasmod.example.org');
+    const schoolId = await registerSchool('atlasmod', 'head@atlasmod.example.org');
     const modules = (await call('GET', '/atlas/modules', { token: operator })).body.items as {
       code: string;
       isCore: boolean;
@@ -178,7 +178,7 @@ describe('Atlas console (TP-15)', () => {
 
   it('suspends a school with a reason: sessions and sign-in refused, then reopened', async () => {
     const email = 'head@atlassus.example.org';
-    const schoolId = await registerSchool('ATLASSUS', email);
+    const schoolId = await registerSchool('atlassus', email);
     const token = await sessionOf(email);
 
     const noReason = await call('PATCH', `/atlas/schools/${schoolId}`, {
@@ -243,12 +243,13 @@ describe('Self-registration (TP-16)', () => {
     expect((await call('GET', '/auth/register/code-available?code=regone')).body.available).toBe(
       true,
     );
+    // A code typed in capitals is stored in lower case (decision of 05/12/2026).
     const created = await call('POST', '/auth/register', {
       body: registration('REGONE', email),
       headers: { 'idempotency-key': 'key-of-the-first-registration' },
     });
     expect(created.status).toBe(201);
-    expect(created.body).toMatchObject({ code: 'REGONE', welcomeMailSent: true });
+    expect(created.body).toMatchObject({ code: 'regone', welcomeMailSent: true });
     expect(lastMail('SCHOOL_WELCOME').to).toBe(email);
     expect(lastMail('SCHOOL_WELCOME').text).not.toContain(PASSWORD);
     expect((await call('GET', '/auth/register/code-available?code=REGONE')).body.available).toBe(
@@ -257,7 +258,7 @@ describe('Self-registration (TP-16)', () => {
 
     // A double click replays the first answer instead of failing on the taken code.
     const replayed = await call('POST', '/auth/register', {
-      body: registration('REGONE', email),
+      body: registration('regone', email),
       headers: { 'idempotency-key': 'key-of-the-first-registration' },
     });
     expect(replayed.status).toBe(201);
@@ -274,7 +275,7 @@ describe('Self-registration (TP-16)', () => {
 
   it('says when the welcome e-mail did not leave; the school is open all the same', async () => {
     const created = await call('POST', '/auth/register', {
-      body: registration('REGMAIL', 'bounce@regmail.example.org'),
+      body: registration('regmail', 'bounce@regmail.example.org'),
     });
     expect(created.status).toBe(201);
     expect(created.body.welcomeMailSent).toBe(false);
@@ -282,20 +283,20 @@ describe('Self-registration (TP-16)', () => {
 
   it('refuses a taken code, a closed country and a weak password', async () => {
     const taken = await call('POST', '/auth/register', {
-      body: registration('REGONE', 'second@regone.example.org'),
+      body: registration('regone', 'second@regone.example.org'),
     });
     expect(taken.status).toBe(409);
     expect(taken.body.code).toBe('SCHOOL_CODE_TAKEN');
     const closed = await call('POST', '/auth/register', {
       // Every country of the catalogue is open (04/12/2026): only one outside it is refused.
-      body: { ...registration('REGCLOSED', 'head@regclosed.example.org'), countryCode: 'FR' },
+      body: { ...registration('regclosed', 'head@regclosed.example.org'), countryCode: 'FR' },
     });
     expect(closed.body.code).toBe('COUNTRY_NOT_OPEN');
     const weak = await call('POST', '/auth/register', {
-      body: { ...registration('REGWEAK', 'head@regweak.example.org'), password: 'short' },
+      body: { ...registration('regweak', 'head@regweak.example.org'), password: 'short' },
     });
     expect(weak.status).toBe(400);
-    for (const code of ['REGCLOSED', 'REGWEAK'])
+    for (const code of ['regclosed', 'regweak'])
       expect((await call('GET', `/auth/register/code-available?code=${code}`)).body.available).toBe(
         true,
       );
@@ -304,12 +305,12 @@ describe('Self-registration (TP-16)', () => {
   it('limits the attempts to 5 per 15 minutes', async () => {
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const reply = await call('POST', '/auth/register', {
-        body: registration('REGONE', 'limited@regone.example.org'),
+        body: registration('regone', 'limited@regone.example.org'),
       });
       expect(reply.body.code).toBe('SCHOOL_CODE_TAKEN');
     }
     const blocked = await call('POST', '/auth/register', {
-      body: registration('REGONE', 'limited@regone.example.org'),
+      body: registration('regone', 'limited@regone.example.org'),
     });
     expect(blocked.status).toBe(429);
     expect(blocked.body.code).toBe('TOO_MANY_ATTEMPTS');
@@ -323,6 +324,8 @@ describe('Self-registration (TP-16)', () => {
         code,
         currencyCode: code === 'GN' ? 'GNF' : 'XOF',
       })),
+      // Turnstile off outside production without its keys (emulation captchaOptional).
+      captchaSiteKey: null,
     });
   });
 });
@@ -337,10 +340,10 @@ describe('Atlas dashboard (TP-17)', () => {
       registeredVia: string;
     }[];
     expect(schools.map((item) => item.code)).toEqual(
-      expect.arrayContaining(['ATLASMOD', 'ATLASSUS', 'REGONE', 'REGMAIL']),
+      expect.arrayContaining(['atlasmod', 'atlassus', 'regone', 'regmail']),
     );
-    expect(schools.find((item) => item.code === 'REGONE')?.lastActivityAt).not.toBeNull();
-    expect(schools.find((item) => item.code === 'REGMAIL')?.lastActivityAt).toBeNull();
+    expect(schools.find((item) => item.code === 'regone')?.lastActivityAt).not.toBeNull();
+    expect(schools.find((item) => item.code === 'regmail')?.lastActivityAt).toBeNull();
     // Other files share the database and may have suspended their schools (messaging.test.ts):
     // the count is checked against the active schools of the list, whatever ran before.
     expect((all.body.counts as { ACTIVE: number }).ACTIVE).toBe(
@@ -349,7 +352,7 @@ describe('Atlas dashboard (TP-17)', () => {
 
     const found = await call('GET', '/atlas/schools?search=regm', { token: operator });
     expect((found.body.schools as { code: string }[]).map((item) => item.code)).toEqual([
-      'REGMAIL',
+      'regmail',
     ]);
     // The filter keeps exactly the suspended schools of the full list, whatever the other files
     // suspended before this one; ATLASSUS was reopened above, so it is not among them.
@@ -358,14 +361,14 @@ describe('Atlas dashboard (TP-17)', () => {
     expect(suspendedCodes).toEqual(
       schools.filter((item) => item.status === 'SUSPENDED').map((item) => item.code),
     );
-    expect(suspendedCodes).not.toContain('ATLASSUS');
+    expect(suspendedCodes).not.toContain('atlassus');
     // The percent sign is a character to look for, never a wildcard.
     const literal = await call('GET', '/atlas/schools?search=%25', { token: operator });
     expect(literal.body.schools).toEqual([]);
   });
 
   it('shows the message credit and the storage of a school', async () => {
-    const list = await call('GET', '/atlas/schools?search=ATLASMOD', { token: operator });
+    const list = await call('GET', '/atlas/schools?search=atlasmod', { token: operator });
     const schoolId = (list.body.schools as { schoolId: string }[])[0]?.schoolId ?? '';
     await withPublic((db) =>
       db.query(

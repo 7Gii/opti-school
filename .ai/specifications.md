@@ -271,7 +271,8 @@ Le périmètre couvre 10 modules : les 9 vus dans les captures et le module Scol
 
 **US-55 (M) Inscription libre d'une école.** En tant que responsable d'école, j'ouvre moi-même l'espace de mon école depuis la page publique `/register`, sur le modèle de la page get-started de shoplite.
 
-- Un seul formulaire : nom de l'école, code (3 à 20 caractères, disponibilité vérifiée en direct), pays (liste avec recherche, tous les pays du catalogue : décision du 04/12/2026), email du responsable, mot de passe et confirmation, captcha.
+- Un seul formulaire : nom de l'école, code (3 à 20 lettres minuscules, chiffres ou `_`, commençant par une lettre, disponibilité vérifiée en direct ; minuscules : décision du 05/12/2026), pays (liste avec recherche, tous les pays du catalogue : décision du 04/12/2026), email du responsable, mot de passe et confirmation, captcha Cloudflare Turnstile (décision du 05/12/2026).
+- Le bouton de création reste actif : un envoi incomplet signale chaque champ à corriger (décision du 05/12/2026).
 - L'envoi est idempotent (un double clic ne crée pas deux écoles) et limité (5 essais par 15 min par IP et par email).
 - La validation lance le même provisionnement que US-43 avec l'origine `SELF_REGISTRATION` ; l'écran de succès indique si l'email de bienvenue est parti et mène à la connexion.
 - Toujours ouverte, sans drapeau (décision du 04/12/2026) : c'est la seule façon d'ouvrir une école ; toute école inscrite apparaît aussitôt dans Atlas (US-56).
@@ -641,6 +642,7 @@ Variables de `opti-api` :
 | `STORAGE_DRIVER=gcs`, `MANAGED_GCS_BUCKET=<bucket de SST>, STORAGE_KEY_PREFIX=opti-school/`, `MANAGED_GCS_KEY_JSON`, `STORAGE_URL_TTL_SECONDS=900` | Bucket unique (§9) |
 | `BREVO_API_KEY`, `BREVO_FROM` | Emails transactionnels |
 | `CLAMAV_HOST=opti-clamav.web`, `CLAMAV_PORT=3310` | Antivirus |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile de `/register` |
 | `DEFAULT_THEME=encre` | Thème de repli de la plateforme |
 
 Messagerie (rappels, relances, bulletins, alertes d'absence) : **Brevo pour tout**, avec un seul compte de la plateforme (`BREVO_API_KEY`, déjà utilisé pour les emails comme dans SST) qui envoie emails, SMS (`BREVO_SMS_SENDER`) et WhatsApp (`BREVO_WHATSAPP_SENDER`, numéro validé chez Brevo). Chaque école achète du crédit sur ce crédit global : son solde vit dans `public.message_credit_ledger` (achats crédités depuis Atlas, envois débités au coût unitaire du canal et du pays, remboursement si Brevo signale l'échec). Un envoi qui dépasserait le solde est refusé (`CREDIT_INSUFFICIENT`) ; une alerte part au directeur sous un seuil choisi. Les statuts de remise reviennent par le webhook Brevo. En staging, les messages sont simulés dans les journaux.

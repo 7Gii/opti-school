@@ -18,13 +18,13 @@ try {
     throw new Error('The DEMO school is not created in production');
   }
   await migrateAll();
-  const existing = await withPublic((db) => findSchoolByCode(db, 'DEMO'));
+  const existing = await withPublic((db) => findSchoolByCode(db, 'demo'));
   if (existing) {
     console.log(`DEMO already exists (${existing.status})`);
   } else {
     const school = await provisionSchool(
       {
-        code: 'DEMO',
+        code: 'demo',
         name: 'École de démonstration',
         // The DEMO school stands for G.S IBRASY, the school this product was first written for.
         countryCode: 'GN',
@@ -61,7 +61,7 @@ try {
       `INSERT INTO message_credit_ledger
          (school_id, entry_type, amount, currency_code, reference, created_by, updated_by)
        SELECT school_id, 'PURCHASE', 100000, currency_code, 'SEED-DEMO', $1, $1
-         FROM schools WHERE code = 'DEMO'
+         FROM schools WHERE code = 'demo'
        ON CONFLICT (school_id, reference) WHERE entry_type = 'PURCHASE' DO NOTHING`,
       [SYSTEM_ACTOR_ID],
     );
@@ -69,7 +69,7 @@ try {
   });
   console.log(`DEMO message credit: ${demo === 1 ? 'credited (demo figures)' : 'already there'}`);
   // Demonstration structure: the open year, the levels of the USR (section 13) and a few classes.
-  const demoRow = await withPublic((db) => findSchoolByCode(db, 'DEMO'));
+  const demoRow = await withPublic((db) => findSchoolByCode(db, 'demo'));
   const demoSchool = demoRow ? await loadSchool(demoRow.school_id) : null;
   if (demoSchool) {
     const LEVELS: Record<string, string[]> = {

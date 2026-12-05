@@ -96,7 +96,7 @@ Routes (`modules/auth`, `modules/users`, `modules/mandates`, préfixe `/api/v1`)
 `POST /auth/forgot-password`, `POST /auth/set-password`, `GET /me`, `PATCH /me` (thème et mode),
 `GET /users`, `POST /users` (invitation), `PUT /users/:id/roles`, `POST /users/:id/disable`, `/enable` et `/invitation` (jamais sur son propre compte ; un directeur actif reste toujours), `GET /mandates`, `POST /mandates`,
 `POST /mandates/:id/revoke` ; sous l'émulation `testAccounts` : `GET /auth/test-accounts`,
-`POST /auth/test-login` (école `DEMO`). Cookie `opti_refresh`, chemin `/api/v1/auth`.
+`POST /auth/test-login` (école `demo`). Cookie `opti_refresh`, chemin `/api/v1/auth`.
 
 Le second facteur par e-mail est demandé au directeur et au comptable (hypothèse de `rules.md`
 §6, à confirmer). Tout compte a un e-mail (décision du 04/12/2026, `tenant/0016`) : l'invitation
@@ -142,8 +142,14 @@ répond `REQUEST_IN_PROGRESS`. Tous les pays du catalogue sont ouverts, un autre
 `common/countries.ts` donne à l'école le fuseau, la devise et l'indicatif de son pays : le pays est
 obligatoire à la création (`provisionSchool`, `COUNTRY_UNKNOWN` hors catalogue), il n'y a pas de
 pays par défaut, et ni la devise ni le fuseau ne se saisissent (décision du 04/12/2026).
-Captcha : non branché, fournisseur à choisir ; tant qu'il manque, seul le limiteur protège une
-page toujours ouverte.
+Captcha : Cloudflare Turnstile (décision du 05/12/2026). `GET /app-info` donne la clé du site
+(`selfRegistration.captchaSiteKey`, `null` sous l'émulation `captchaOptional`) ; le web affiche
+le widget (`components/Turnstile.tsx`, action `register`) et envoie `captchaToken` ;
+`common/captcha/turnstile.ts` le vérifie auprès de `siteverify` après le limiteur
+(`CAPTCHA_REQUIRED`, `CAPTCHA_FAILED`, `CAPTCHA_UNAVAILABLE` si Cloudflare ne répond pas : la
+vérification ne s'ouvre jamais par défaut). Un jeton ne sert qu'une fois : le web en redemande un
+après tout refus. Le code d'école est en minuscules (décision du 05/12/2026, `public/0006`) :
+l'API abaisse un code tapé en majuscules (`normalizeSchoolCode`).
 
 En local, `npm run dev`, `migrate`, `seed` et `admin` lisent `opti-api/.env`
 (`--env-file-if-exists`).
@@ -411,7 +417,8 @@ flottant. Web : `features/fees`, `features/payments` (`/payments`, `/payments/re
 ## 9. Configuration
 
 `config/env.ts` (zod) : valeurs locales par défaut, refus de démarrer en production sans
-`JWT_SECRET` (32+), `STORAGE_DRIVER=gcs`, `MANAGED_GCS_BUCKET`, `BREVO_API_KEY`, `CLAMAV_HOST`.
+`JWT_SECRET` (32+), `STORAGE_DRIVER=gcs`, `MANAGED_GCS_BUCKET`, `BREVO_API_KEY`, `CLAMAV_HOST`,
+`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`.
 `config/emulation.ts` : drapeaux de `rules.md` §11, exposés par `/api/v1/app-info`.
 
 | Variable | Défaut local | Rôle |
@@ -429,6 +436,7 @@ flottant. Web : `features/fees`, `features/payments` (`/payments`, `/payments/re
 | `MANAGED_GCS_BUCKET`, `MANAGED_GCS_KEY_JSON`, `STORAGE_URL_TTL_SECONDS`, `FILE_MAX_SIZE_MB` | -, -, 900, 10 | bucket de SST |
 | `BREVO_API_KEY`, `BREVO_FROM`, `BREVO_SMS_SENDER`, `BREVO_WHATSAPP_SENDER`, `BREVO_WHATSAPP_TEMPLATE_IDS` | aucun | messages |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | aucun, 3310 | antivirus |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | aucun | Cloudflare Turnstile de `/register` ; la clé du site part au web par `/app-info` |
 | `DEFAULT_THEME` | `encre` | thème de repli |
 | `APP_VERSION` / `GIT_REV` | `dev` | version renvoyée par `/health` |
 | `VITE_API_URL` (web, au build) | `http://localhost:3320` | adresse de l'API vue par le navigateur |

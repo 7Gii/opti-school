@@ -246,7 +246,10 @@
     "LAST_DIRECTOR": "The school must keep one active director at least.",
     "USER_NOT_INVITED": "This account no longer waits for an invitation.",
     "STAFF_SHEET_REQUIRED": "This account has no staff sheet yet: give the gender, the job title, the phone and, for a teacher, the section.",
-    "CLASS_COPY_STALE": "The classes changed meanwhile: the list was read again, check it and confirm again."
+    "CLASS_COPY_STALE": "The classes changed meanwhile: the list was read again, check it and confirm again.",
+    "CAPTCHA_REQUIRED": "Complete the anti-robot check.",
+    "CAPTCHA_FAILED": "The anti-robot check failed. Do it again, then retry.",
+    "CAPTCHA_UNAVAILABLE": "The anti-robot check is unavailable for now. Retry in a moment."
   },
   "themeHints": {
     "encre": "Fountain pen blue",
@@ -523,7 +526,6 @@
     "testAccountsHelp": "Shown outside production only: one click opens the session.",
     "register": "Create my school",
     "registerTitle": "Is your school not on opti-school yet?",
-    "registerHelp": "One form is enough: you will be its head.",
     "schoolSignIn": "Go to my school sign-in"
   },
   "forgot": {
@@ -555,7 +557,7 @@
     "intro": "One form, and your school is ready. You will be its director.",
     "schoolName": "School name",
     "code": "School code",
-    "codeHelp": "Proposed from the name of the school: change it if you wish. 3 to 20 letters or digits, starting with a letter. It will not change.",
+    "codeHelp": "3 to 20 letters or digits, starting with a letter. It will not change.",
     "codeFree": "Code available",
     "codeTaken": "Code already taken",
     "country": "Country",
@@ -569,7 +571,17 @@
     "doneNote": "Welcome!",
     "done": "Your school is open, under the code {{code}}.",
     "mailSent": "A welcome e-mail has just left. Sign in with your e-mail address and your password.",
-    "mailNotSent": "The welcome e-mail could not leave, but your school is open. Sign in with your e-mail address and your password."
+    "mailNotSent": "The welcome e-mail could not leave, but your school is open. Sign in with your e-mail address and your password.",
+    "captchaDown": "The anti-robot check did not load. Reload the page.",
+    "errors": {
+      "required": "Required field.",
+      "schoolName": "At least 2 characters.",
+      "code": "3 to 20 lower case letters or digits, starting with a letter.",
+      "email": "Invalid e-mail address.",
+      "password": "At least 10 characters.",
+      "captcha": "Complete the anti-robot check.",
+      "summary": "Correct the fields shown to create your school."
+    }
   },
   "validation": {
     "required": "This field is required.",

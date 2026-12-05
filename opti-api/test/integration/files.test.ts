@@ -98,7 +98,7 @@ beforeAll(async () => {
   clamd = fakeClamd();
   server = createApp().listen(0);
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  for (const code of ['EAST', 'WEST']) {
+  for (const code of ['east', 'west']) {
     const school = await provisionSchool(
       {
         code,
@@ -111,7 +111,7 @@ beforeAll(async () => {
     );
     const context = await loadSchool(school.schoolId);
     if (!context) throw new Error('School not loaded');
-    if (code === 'EAST') east = context;
+    if (code === 'east') east = context;
     else west = context;
   }
   await account(east, 'DIRECTOR');
@@ -133,7 +133,7 @@ afterAll(async () => {
 
 describe('files (TP-13)', () => {
   it('refuses a wrong real type, an empty file and more than 10 MB', async () => {
-    const token = tokens['EAST:ACCOUNTANT'] ?? '';
+    const token = tokens['east:ACCOUNTANT'] ?? '';
     const program = await upload(token, Buffer.from('MZ not a picture at all'), 'photo.png');
     expect(program.status).toBe(415);
     expect(program.body.code).toBe('FILE_TYPE_REFUSED');
@@ -149,7 +149,7 @@ describe('files (TP-13)', () => {
 
   it('rejects the EICAR test file and keeps nothing of it', async () => {
     const infected = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.from(EICAR)]);
-    const reply = await upload(tokens['EAST:ACCOUNTANT'] ?? '', infected, 'virus.pdf');
+    const reply = await upload(tokens['east:ACCOUNTANT'] ?? '', infected, 'virus.pdf');
     expect(reply.status).toBe(422);
     expect(reply.body.code).toBe('FILE_REJECTED');
     const rows = await withTenant(east, (db) =>
@@ -161,7 +161,7 @@ describe('files (TP-13)', () => {
   });
 
   it('stores a clean file and serves it through a signed link, after the permission only', async () => {
-    const stored = await upload(tokens['EAST:ACCOUNTANT'] ?? '', PNG, 'élève photo.png');
+    const stored = await upload(tokens['east:ACCOUNTANT'] ?? '', PNG, 'élève photo.png');
     expect(stored.status).toBe(201);
     expect(stored.body).toMatchObject({
       scanStatus: 'CLEAN',
@@ -174,7 +174,7 @@ describe('files (TP-13)', () => {
 
     // The teacher reads the students, the driver of another module would not; no token: 401.
     expect((await get(`/files/${id}/download-url`)).status).toBe(401);
-    const link = await get(`/files/${id}/download-url`, tokens['EAST:TEACHER']);
+    const link = await get(`/files/${id}/download-url`, tokens['east:TEACHER']);
     expect(link.status).toBe(200);
     const { url, expiresInSeconds } = (await link.json()) as {
       url: string;
@@ -194,23 +194,23 @@ describe('files (TP-13)', () => {
     expect(forged.status).toBe(403);
 
     // A teacher may not add nor withdraw a file of a student.
-    expect((await upload(tokens['EAST:TEACHER'] ?? '', PNG, 'x.png')).status).toBe(403);
+    expect((await upload(tokens['east:TEACHER'] ?? '', PNG, 'x.png')).status).toBe(403);
     const refused = await fetch(`${base}/api/v1/files/${id}`, {
       method: 'DELETE',
-      headers: { authorization: `Bearer ${tokens['EAST:TEACHER'] ?? ''}` },
+      headers: { authorization: `Bearer ${tokens['east:TEACHER'] ?? ''}` },
     });
     expect(refused.status).toBe(403);
   });
 
   it('never resolves the file of another school', async () => {
-    const stored = await upload(tokens['EAST:DIRECTOR'] ?? '', PNG, 'east.png');
+    const stored = await upload(tokens['east:DIRECTOR'] ?? '', PNG, 'east.png');
     const id = stored.body.attachmentId as string;
-    const fromWest = await get(`/files/${id}/download-url`, tokens['WEST:DIRECTOR']);
+    const fromWest = await get(`/files/${id}/download-url`, tokens['west:DIRECTOR']);
     expect(fromWest.status).toBe(404);
   });
 
   it('withdraws a file: the link stops, the history stays', async () => {
-    const token = tokens['EAST:DIRECTOR'] ?? '';
+    const token = tokens['east:DIRECTOR'] ?? '';
     const stored = await upload(token, PNG, 'old.png');
     const id = stored.body.attachmentId as string;
     const removed = await fetch(`${base}/api/v1/files/${id}`, {
@@ -245,12 +245,12 @@ describe('storage check and consumption (TP-14)', () => {
   });
 
   it('counts the files of each school apart, for its director and for Atlas', async () => {
-    const west1 = await upload(tokens['WEST:DIRECTOR'] ?? '', PNG, 'west.png');
+    const west1 = await upload(tokens['west:DIRECTOR'] ?? '', PNG, 'west.png');
     expect(west1.status).toBe(201);
 
-    const usage = await get('/files/usage', tokens['WEST:DIRECTOR']);
+    const usage = await get('/files/usage', tokens['west:DIRECTOR']);
     expect(await usage.json()).toEqual({ usedBytes: PNG.length, fileCount: 1 });
-    expect((await get('/files/usage', tokens['EAST:ACCOUNTANT'])).status).toBe(403);
+    expect((await get('/files/usage', tokens['east:ACCOUNTANT'])).status).toBe(403);
 
     const atlas = await signAccessToken({
       kind: 'PLATFORM_USER',
@@ -263,12 +263,12 @@ describe('storage check and consumption (TP-14)', () => {
     };
     expect(report.check.ok).toBe(true);
     expect(JSON.stringify(report)).not.toContain('storage-test');
-    expect(report.schools.find((school) => school.code === 'WEST')).toMatchObject({
+    expect(report.schools.find((school) => school.code === 'west')).toMatchObject({
       fileCount: 1,
       usedBytes: PNG.length,
     });
     // EAST keeps its two files in service: the clean one and the one of the other school test.
-    expect(report.schools.find((school) => school.code === 'EAST')?.fileCount).toBe(2);
-    expect((await get('/atlas/storage', tokens['EAST:DIRECTOR'])).status).toBe(403);
+    expect(report.schools.find((school) => school.code === 'east')?.fileCount).toBe(2);
+    expect((await get('/atlas/storage', tokens['east:DIRECTOR'])).status).toBe(403);
   });
 });

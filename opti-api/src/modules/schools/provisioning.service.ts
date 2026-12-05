@@ -8,7 +8,8 @@ import { SCHOOL_CODE_PATTERN, tenantSchemaFor } from '../../db/schema-names.js';
 import { withPublic, withTenant } from '../../db/tenant.js';
 
 export const provisionSchoolInput = z.object({
-  code: z.string().regex(SCHOOL_CODE_PATTERN),
+  // Lower case (decision of 05/12/2026): a code given in capitals is lowered.
+  code: z.string().trim().toLowerCase().regex(SCHOOL_CODE_PATTERN),
   name: z.string().trim().min(2).max(200),
   // No default country (decision of 04/12/2026): the time zone and the currency follow it.
   countryCode: z.string().regex(/^[A-Z]{2}$/),

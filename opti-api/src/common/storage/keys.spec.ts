@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { objectKey } from './keys.js';
 
 const parts = {
-  schoolCode: 'DEMO',
+  schoolCode: 'demo',
   dataClass: 'students' as const,
   entity: 'student',
   entityId: '11111111-1111-4111-8111-111111111111',

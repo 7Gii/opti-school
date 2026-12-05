@@ -105,9 +105,9 @@
 - WhatsApp refuse un texte libre envoyé par une entreprise : chaque type de message doit avoir un
   modèle approuvé chez Brevo, déclaré dans `BREVO_WHATSAPP_TEMPLATE_IDS`. Sans lui, seul le SMS part.
 - Aucun tarif en base hors démonstration : un pays sans tarif dans Atlas refuse l'envoi.
-- `/register` n'a pas encore de captcha (fournisseur à choisir) : limiteur seulement. Depuis le
-  04/12/2026 la page est toujours ouverte, y compris en production : un robot peut créer jusqu'à
-  5 écoles par 15 min et par IP. Le captcha est à brancher avant d'ouvrir la production.
+- Cloudflare Turnstile protège `/register` depuis le 05/12/2026 ; la production refuse de démarrer
+  sans `TURNSTILE_SITE_KEY` et `TURNSTILE_SECRET_KEY` : les poser sur `opti-api` avant le prochain
+  déploiement (README de Dokku §4).
 - La fiche Atlas d'une école ne montre pas encore élèves, classes ni paiements (lots 1 et 2) ; la
   recharge du crédit de messages arrive à l'étape 0.7.
 - Inscription libre : si la création du directeur échoue après le provisionnement, l'école existe
@@ -219,6 +219,8 @@
 | 04/12/2026 | Aucun pays par défaut : `DEFAULT_CALLING_CODE` et `OPEN_COUNTRIES` sont retirées, ainsi que la Guinée par défaut de la création d'une école (`provisionSchool`) et de `public.schools` (`public/0005`). Chaque école a son pays, dont découlent fuseau, devise et indicatif (catalogue `common/countries.ts`, déplacé de `registration/`). Un numéro saisi sans indicatif dans l'école prend celui du pays de l'école (`SchoolContext.callingCode`) ; à la connexion et au mot de passe oublié, où l'école n'est pas connue, l'indicatif était obligatoire (`PHONE_PREFIX_REQUIRED`) : remplacé le même jour par la connexion par e-mail seulement (plus bas). `/register` ouvre tous les pays du catalogue. Remplace la ligne du 30/11/2026 sur `OPEN_COUNTRIES` ; TP-60. À reporter dans le USR (Claude Docs) | Gii |
 | 04/12/2026 | Atlas ne crée plus d'école : `POST /atlas/schools`, `GET /atlas/countries` et l'écran `/atlas/schools/new` sont retirés. Une école s'ouvre seulement par `/register` (US-55), toujours ouvert : `SELF_REGISTRATION_ENABLED` et `REGISTRATION_CLOSED` sont retirés, `GET /app-info` n'annonce plus que les pays. Atlas garde le suivi, les modules, la suspension, le crédit, les tarifs et les thèmes. `registered_via` accepte encore `ATLAS` en base pour les écoles déjà ouvertes ; le provisionnement n'accepte plus que `SELF_REGISTRATION` et `SEED`. US-43, US-55 et US-56 revus ; TP-15 et TP-16 adaptés. Risque : sans captcha, seul le limiteur protège `/register` (§2). À reporter dans le USR (Claude Docs) | Gii |
 | 04/12/2026 | Connexion par e-mail seulement : tout compte d'école a un e-mail, son seul identifiant ; le téléphone reste une coordonnée (unique par école), jamais un identifiant. `POST /auth/login` et `/auth/forgot-password` prennent `email` (plus `identifier`) ; une invitation (`POST /users`), une fiche du personnel (`POST /staff`) et une fiche ancienne qui reçoit son compte sans e-mail sont refusées (`VALIDATION_FAILED`, `EMAIL_REQUIRED`). L'invitation par SMS est retirée (`common/messaging/sms.ts`, `INVITATION_CHANNEL_REQUIRED`), ainsi que `PHONE_PREFIX_REQUIRED`. `tenant/0016` rend `users.email` obligatoire et désactive (sans supprimer) les entrées de `login_directory` des téléphones. US-01, US-30 et §8 revus ; TP-09, TP-58 et TP-60 adaptés ; description du skill `nodejs-guidelines` corrigée. À reporter dans le USR (Claude Docs) | Gii |
+| 05/12/2026 | Code d'école en minuscules partout : base (`ck_schools_code` sur `^[a-z][a-z0-9_]{2,19}$`, codes en place abaissés avec leur audit par `public/0006`), API (`normalizeSchoolCode` : un code tapé en majuscules est abaissé à l'inscription, au provisionnement, dans `X-School-Code`), web, Atlas, e-mails. Le schéma `tenant_<code>` et le dossier de stockage ne changent pas (déjà en minuscules). L'école de test devient `demo`. US-55, TP-16 | Gii |
+| 05/12/2026 | Captcha de `/register` : Cloudflare Turnstile. Clés `TURNSTILE_SITE_KEY` (publique, servie au web par `/app-info`) et `TURNSTILE_SECRET_KEY`, exigées en production ; hors production sans elles, émulation `captchaOptional`. Vérification `siteverify` côté API après le limiteur, action `register`, refus si Cloudflare ne répond pas. Le bouton « Créer mon école » n'est plus grisé : un envoi incomplet signale chaque champ. Texte d'aide du code raccourci et phrase « Un formulaire suffit... » retirée de l'invitation. Lève le problème connu du captcha et la question en attente ; US-55, TP-16. À reporter dans le USR (Claude Docs) | Gii |
 | 03/12/2026 | Le déploiement Dokku (préproduction et production) est lancé à la main par Gii : le job `deploy` de la CI est retiré (il échouait faute de `DOKKU_HOST`). La CI ne fait plus que les contrôles. Remplace « pas de déploiement manuel » et le déploiement continu de `rules.md` §7 ; TP-06 adapté | Gii |
 
 ## 3. Statut des migrations
@@ -230,6 +232,7 @@
 | public | `0003_messaging.sql` | `message_rates`, index uniques du grand livre (envoi, remboursement, achat) | Écrite, testée en intégration |
 | public | `0004_expense_editing.sql` | `schools.expense_edit_enabled` | Écrite, testée en intégration |
 | public | `0005_school_country_required.sql` | `schools` : plus de défaut pour `country_code`, `timezone`, `currency_code` | Écrite, testée en intégration |
+| public | `0006_school_code_lowercase.sql` | `schools.code` en minuscules : contrainte `ck_schools_code` remplacée, codes en place abaissés avec leur audit | Écrite, essayée à blanc (DEMO, RECETTE), testée en intégration |
 | tenant | `0016_account_email_required.sql` | `users.email` `NOT NULL` ; entrées de `public.login_directory` des téléphones désactivées | Écrite, testée en intégration ; un compte sans e-mail bloque la migration (lui donner son e-mail avant) |
 | tenant | `0015_gallery.sql` | `gallery_photos` | Écrite, testée en intégration |
 | tenant | `0014_services.sql` | catégories de frais des services, `canteen_categories`, `canteen_class_categories`, `daycare_brackets`, `buses`, `bus_zones`, `bus_routes`, `bus_stops`, `service_subscriptions`, `canteen_checkins`, `daycare_checkins`, `parent_reports`, `fuel_logs`, `maintenance_logs`, unique (`enrollment_id`, `school_year_id`) | Écrite, testée en intégration |
@@ -254,7 +257,6 @@
 - Second facteur pour les comptes d'école (hypothèse : directeur et comptable, par e-mail).
 - Dépôt GitHub d'opti-school (nom, organisation).
 - Tarifs des messages par pays, expéditeurs Brevo, modèles WhatsApp à faire approuver.
-- Captcha de `/register` (fournisseur). Les pays ouverts sont tranchés (04/12/2026 : tout le catalogue).
 - Lot 2 : confirmer le sens du taux de prorata, les droits de la direction (remises, antidatage), la règle des pénalités et des rappels, et le reçu PDF produit dans le navigateur.
 - Lot 5 : confirmer les valeurs recommandées et la lecture de US-34 (décisions du 30/11/2026) ; dire si
   les heures supplémentaires doivent être payées et comment ; dire si l'école tiendra un calendrier

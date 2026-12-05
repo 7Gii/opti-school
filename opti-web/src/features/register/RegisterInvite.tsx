@@ -20,7 +20,6 @@ export function RegisterInvite({ fromAtlas = false }: { fromAtlas?: boolean }) {
         <h2 id="register-invite" className="text-sm font-semibold">
           {t('login.registerTitle')}
         </h2>
-        <p className="mt-1 text-xs text-fg-muted">{t('login.registerHelp')}</p>
         {fromAtlas ? (
           <Link to="/login" className="mt-2 inline-block text-sm text-primary underline">
             {t('login.schoolSignIn')}

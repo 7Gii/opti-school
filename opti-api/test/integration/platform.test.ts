@@ -59,7 +59,8 @@ describe('school provisioning', () => {
       },
       system,
     );
-    expect(school).toMatchObject({ code: 'ALPHA', schema: 'tenant_alpha', status: 'ACTIVE' });
+    // A code given in capitals is stored in lower case (decision of 05/12/2026).
+    expect(school).toMatchObject({ code: 'alpha', schema: 'tenant_alpha', status: 'ACTIVE' });
 
     const profile = await withTenant({ schema: 'tenant_alpha' }, (db) =>
       db.query<{ display_name: string }>('SELECT display_name FROM school_profile'),
@@ -166,7 +167,7 @@ describe('audit logs', () => {
 describe('message credit ledger', () => {
   it('refuses a send recorded as a credit', async () => {
     const school = await withPublic((db) =>
-      db.query<{ school_id: string }>("SELECT school_id FROM schools WHERE code = 'ALPHA'"),
+      db.query<{ school_id: string }>("SELECT school_id FROM schools WHERE code = 'alpha'"),
     );
     await expect(
       withPublic((db) =>
@@ -193,7 +194,7 @@ describe('HTTP', () => {
       headers: { 'X-School-Code': 'ALPHA' },
     });
     const body = (await response.json()) as { migrations: number };
-    expect(body).toMatchObject({ status: 'ok', school: 'ALPHA', schoolStatus: 'ACTIVE' });
+    expect(body).toMatchObject({ status: 'ok', school: 'alpha', schoolStatus: 'ACTIVE' });
     // Every tenant migration of the repository, whatever their number.
     expect(body.migrations).toBe(readdirSync('migrations/tenant').length);
   });

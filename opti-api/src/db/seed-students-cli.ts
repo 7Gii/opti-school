@@ -36,7 +36,7 @@ import { withPublic, withTenant } from './tenant.js';
 // audit) and the photos through the photo service. A class already full is left alone, and a
 // run stopped during the photos is finished by the next one.
 
-const SCHOOL_CODE = 'DEMO';
+const SCHOOL_CODE = 'demo';
 const ACTOR_EMAIL = 'director@opti.test';
 /** Around the asked size, so the classes do not all hold the same number. */
 const SPREAD = 4;

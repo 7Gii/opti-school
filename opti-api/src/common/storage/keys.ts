@@ -10,7 +10,7 @@ export const FILE_CLASSES = [
 ] as const;
 export type FileClass = (typeof FILE_CLASSES)[number];
 
-const CODE = /^[A-Z][A-Z0-9_]{2,19}$/;
+const CODE = /^[a-z][a-z0-9_]{2,19}$/;
 const ENTITY = /^[a-z][a-z_]{1,59}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EXTENSION = /^[a-z0-9]{2,5}$/;
@@ -22,7 +22,7 @@ function checked(value: string, pattern: RegExp, what: string): string {
 
 /** Root of the objects of a school: opti-school/org/<code>/ (the key of SST after the prefix). */
 export function schoolPrefix(schoolCode: string): string {
-  return `${env().STORAGE_KEY_PREFIX}org/${checked(schoolCode, CODE, 'school code').toLowerCase()}/`;
+  return `${env().STORAGE_KEY_PREFIX}org/${checked(schoolCode, CODE, 'school code')}/`;
 }
 
 /**

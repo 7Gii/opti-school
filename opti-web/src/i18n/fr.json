@@ -246,7 +246,10 @@
     "LAST_DIRECTOR": "L'école doit garder au moins un directeur actif.",
     "USER_NOT_INVITED": "Ce compte n'attend plus d'invitation.",
     "STAFF_SHEET_REQUIRED": "Ce compte n'a pas encore de fiche du personnel : renseignez le genre, le poste, le téléphone et, pour un enseignant, la section.",
-    "CLASS_COPY_STALE": "Les classes ont changé entre-temps : la liste vient d'être relue, vérifiez-la puis confirmez à nouveau."
+    "CLASS_COPY_STALE": "Les classes ont changé entre-temps : la liste vient d'être relue, vérifiez-la puis confirmez à nouveau.",
+    "CAPTCHA_REQUIRED": "Faites la vérification anti-robot.",
+    "CAPTCHA_FAILED": "La vérification anti-robot a échoué. Refaites-la, puis réessayez.",
+    "CAPTCHA_UNAVAILABLE": "La vérification anti-robot est indisponible pour le moment. Réessayez dans un instant."
   },
   "themeHints": {
     "encre": "Le bleu du stylo plume",
@@ -523,7 +526,6 @@
     "testAccountsHelp": "Visibles hors production seulement : un clic ouvre la session.",
     "register": "Créer mon école",
     "registerTitle": "Votre école n'est pas encore sur opti-school ?",
-    "registerHelp": "Un formulaire suffit : vous en serez le directeur ou la directrice.",
     "schoolSignIn": "Aller à la connexion de mon école"
   },
   "forgot": {
@@ -555,7 +557,7 @@
     "intro": "Un formulaire, et votre école est prête. Vous en serez le directeur ou la directrice.",
     "schoolName": "Nom de l'école",
     "code": "Code de l'école",
-    "codeHelp": "Proposé d'après le nom de l'école : changez-le si vous le voulez. De 3 à 20 lettres ou chiffres, en commençant par une lettre. Il ne changera plus.",
+    "codeHelp": "De 3 à 20 lettres ou chiffres, en commençant par une lettre. Il ne changera plus.",
     "codeFree": "Code disponible",
     "codeTaken": "Code déjà pris",
     "country": "Pays",
@@ -569,7 +571,17 @@
     "doneNote": "Bienvenue !",
     "done": "Votre école est ouverte, sous le code {{code}}.",
     "mailSent": "Un e-mail de bienvenue vient de partir. Connectez-vous avec votre adresse e-mail et votre mot de passe.",
-    "mailNotSent": "L'e-mail de bienvenue n'a pas pu partir, mais votre école est bien ouverte. Connectez-vous avec votre adresse e-mail et votre mot de passe."
+    "mailNotSent": "L'e-mail de bienvenue n'a pas pu partir, mais votre école est bien ouverte. Connectez-vous avec votre adresse e-mail et votre mot de passe.",
+    "captchaDown": "La vérification anti-robot ne s'est pas chargée. Rechargez la page.",
+    "errors": {
+      "required": "Champ obligatoire.",
+      "schoolName": "Au moins 2 caractères.",
+      "code": "De 3 à 20 lettres minuscules ou chiffres, en commençant par une lettre.",
+      "email": "Adresse e-mail invalide.",
+      "password": "Au moins 10 caractères.",
+      "captcha": "Faites la vérification anti-robot.",
+      "summary": "Corrigez les champs signalés pour créer votre école."
+    }
   },
   "validation": {
     "required": "Ce champ est obligatoire.",

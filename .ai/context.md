@@ -66,8 +66,8 @@ cd ../opti-web && cp .env.example .env && npm install && npm run dev   # http://
 |---|---|---|
 | opti-api | `npm run dev` | API en rechargement à chaud |
 | opti-api | `npm run migrate` | migrations `public` puis `tenant` |
-| opti-api | `npm run seed` | école `DEMO` provisionnée (refusé en production) |
-| opti-api | `npm run seed:students` | environ 50 élèves fictifs par classe de `DEMO`, avec tuteur et portrait dessiné (`-- --dry-run` vérifie sans écrire, `-- --per-class=30` change la taille ; refusé en production) |
+| opti-api | `npm run seed` | école `demo` provisionnée (refusé en production) |
+| opti-api | `npm run seed:students` | environ 50 élèves fictifs par classe de `demo`, avec tuteur et portrait dessiné (`-- --dry-run` vérifie sans écrire, `-- --per-class=30` change la taille ; refusé en production) |
 | opti-api | `npm test` / `npm run test:integration` | unitaires / intégration (base réelle) |
 | opti-api | `npm run admin -- <cmd>` | outil d'exploitation (`storage-check`, `create-platform-user`) |
 | opti-web | `npm run dev` | app web |

@@ -48,7 +48,7 @@ import { type DirectoryEntry, findDirectoryEntries } from './directory.repositor
 
 const SCOPE = 'school-login';
 const TEST_DOMAIN = '@opti.test';
-const DEMO_CODE = 'DEMO';
+const DEMO_CODE = 'demo';
 const SELECTION_TTL_SECONDS = 5 * 60;
 const RESET_TTL_SECONDS = 60 * 60;
 /** Roles asked for the e-mail code (assumption of rules.md section 6, to be confirmed). */

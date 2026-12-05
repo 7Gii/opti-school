@@ -218,12 +218,13 @@ Toute émulation est un drapeau de `opti-api/src/config/emulation.ts`, vrai en `
 
 | Émulation | Hors production | En production |
 |---|---|---|
-| `testAccounts` | école `DEMO`, un compte par rôle (`<role>@opti.test`), compte Atlas `atlas@opti.test`, sélecteur sur l'écran de connexion | routes non montées, comptes non créés |
+| `testAccounts` | école `demo`, un compte par rôle (`<role>@opti.test`), compte Atlas `atlas@opti.test`, sélecteur sur l'écran de connexion | routes non montées, comptes non créés |
 | `mailLog` (sans `BREVO_API_KEY`) | e-mails simulés dans les journaux, liens et codes écrits dans les journaux | refusé : `BREVO_API_KEY` exigée |
 | `messagingLog` (sans `BREVO_API_KEY`) | SMS et WhatsApp simulés dans les journaux, crédit débité quand même | refusé : Brevo exigé |
 | `mfaOptional` | comptes `@opti.test` dispensés de second facteur | second facteur selon la politique |
 | `localStorageDriver` | fichiers sur le disque de l'hôte (`STORAGE_DRIVER=local`) | refusé : `STORAGE_DRIVER=gcs` et `MANAGED_GCS_BUCKET` exigés |
 | `antivirusOptional` | sans `CLAMAV_HOST`, pièce marquée `SKIPPED` et servie avec un avertissement | refusé : `CLAMAV_HOST` exigé |
+| `captchaOptional` (sans les deux clés Turnstile) | `/register` sans vérification anti-robot, widget masqué | refusé : `TURNSTILE_SITE_KEY` et `TURNSTILE_SECRET_KEY` exigées |
 
 Interdit : décider d'une émulation sur `NODE_ENV`, sur une variable du client (`VITE_*`) ou par
 un test codé en dur. Nouvelle émulation : un drapeau, son test (faux en production), une ligne ici.

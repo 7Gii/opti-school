@@ -40,14 +40,23 @@ dokku letsencrypt:enable opti-api && dokku letsencrypt:enable opti-web
 dokku run opti-api node dist/db/seed.js          # préproduction seulement : école DEMO
 ```
 
-Vérifier : `GET https://api.<domaine>/health`, `GET /health/tenant` avec `X-School-Code: DEMO`,
+Vérifier : `GET https://api.<domaine>/health`, `GET /health/tenant` avec `X-School-Code: demo`,
 `GET /api/v1/app-info` (émulations à `false` en production).
 
 ## 4. Production
 
 `APP_STAGE=production` retire toutes les émulations ; l'API refuse de démarrer sans
 `JWT_SECRET` (32 caractères au moins), `STORAGE_DRIVER=gcs` et `MANAGED_GCS_BUCKET`,
-`BREVO_API_KEY`, `CLAMAV_HOST`.
+`BREVO_API_KEY`, `CLAMAV_HOST`, `TURNSTILE_SITE_KEY` et `TURNSTILE_SECRET_KEY`.
+
+Cloudflare Turnstile protège `/register` (décision du 05/12/2026). Dans le tableau de bord
+Cloudflare, Turnstile, ajouter un widget en mode « Managed » pour le domaine du web, puis :
+
+```bash
+dokku config:set opti-api TURNSTILE_SITE_KEY=<clé du site> TURNSTILE_SECRET_KEY=<clé secrète>
+```
+
+La clé du site est publique : le web la lit dans `GET /api/v1/app-info`, sans nouveau build.
 
 ## 5. Fichiers : le bucket de SST
 
